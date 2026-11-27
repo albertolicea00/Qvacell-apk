@@ -6,7 +6,7 @@ class MainBalanceParser : UssdResponseParser {
     override val ussdCodeId: String = "main-balance"
 
     private val saldo = Regex("""Saldo\s*[.:]?\s*([\d,.]+)\s*CUP""", RegexOption.IGNORE_CASE)
-    private val datos = Regex("""Datos\s*[.:]?\s*([\d,.]+)\s*(MB|GB)""", RegexOption.IGNORE_CASE)
+    private val datos = Regex("""Datos\s*[.:]?\s*([\d,.]+)\s*(KB|MB|GB)""", RegexOption.IGNORE_CASE)
     private val voz = Regex("""Voz\s*[.:]?\s*(\d{1,3})\s*:\s*(\d{2})\s*:\s*(\d{2})""", RegexOption.IGNORE_CASE)
     private val sms = Regex("""SMS\s*[.:]?\s*(\d+)""", RegexOption.IGNORE_CASE)
     private val lineaActiva = Regex("""Linea\s+activa\s+hasta\s*[.:]?\s*(\d{2}-\d{2}-\d{2,4})""", RegexOption.IGNORE_CASE)
@@ -30,7 +30,11 @@ class MainBalanceParser : UssdResponseParser {
         datos.find(response)?.let { m ->
             val amount = NationalRechargeLimitParser.parseAmount(m.groupValues[1])
             val unit = m.groupValues[2]
-            val mb = if (unit.equals("GB", ignoreCase = true)) amount * 1024 else amount
+            val mb = when {
+                unit.equals("GB", ignoreCase = true) -> amount * 1024
+                unit.equals("KB", ignoreCase = true) -> amount / 1024
+                else -> amount
+            }
             values.add(ParsedDashboardValue(fieldType = FieldTypes.DATA_DATOS_MB, numericValue = mb, unit = "MB"))
         }
 

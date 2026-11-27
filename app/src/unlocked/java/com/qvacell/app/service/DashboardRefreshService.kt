@@ -76,7 +76,6 @@ object DashboardRefreshService {
                 }
                 var skipVoice = false
                 var skipSms = false
-                var skipData = false
                 var completedQuerySuccessfully = false
 
                 val refreshCodes = if (line.isCorporate) listOf(line.balanceCodeId)
@@ -84,7 +83,6 @@ object DashboardRefreshService {
                 for (codeId in refreshCodes) {
                     if (skipVoice && codeId == "voice-balance") continue
                     if (skipSms && codeId == "sms-balance") continue
-                    if (skipData && codeId == "data-plan") continue
 
                     _currentCodeId.value = codeId
                     val code = catalogRepository.findCodeById(codeId) ?: break
@@ -123,7 +121,6 @@ object DashboardRefreshService {
                         val current = dashboardRepository.getCurrentValues(line.subscriptionId)
                         skipVoice = current[FieldTypes.VOICE_MINUTES_REMAINING] == null
                         skipSms = current[FieldTypes.SMS_COUNT_REMAINING] == null
-                        skipData = current[FieldTypes.DATA_DATOS_MB] == null
                     }
                 }
             } finally {

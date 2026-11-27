@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
+import com.qvacell.app.data.FieldTypes
 import com.qvacell.app.data.QvacellDatabase
 import com.qvacell.app.model.DashboardValueSnapshot
 import com.qvacell.app.model.SourceAnchor
@@ -92,6 +93,69 @@ class DashboardDataRepositoryTest {
         assertEquals(23.5, repository.getCurrentValues(41)["main_balance"]?.numericValue)
         assertEquals(80.0, repository.getCurrentValues(42)["main_balance"]?.numericValue)
         assertEquals(80.0, repository.getCurrentValues()["main_balance"]?.numericValue)
+    }
+
+    @Test
+    fun `balance without packages clears previous allowances for that SIM and keeps their history`() = runTest {
+        val withPackages = "Saldo: 30 CUP. Datos: 4 GB. Voz: 00:45:00. SMS: 57."
+        repository.recordUssdParse("main-balance", withPackages, capturedAt = 1000L, subscriptionId = 41)
+        repository.recordUssdParse("main-balance", withPackages, capturedAt = 1000L, subscriptionId = 42)
+        repository.recordUssdParse(
+            "voice-balance", "Usted dispone de 00:45:00 MIN NAC validos por 19 dias",
+            capturedAt = 2000L, subscriptionId = 41
+        )
+        val noPackages = "Saldo: 30 CUP. Linea activa hasta 13-08-27 vence 09-02-28."
+        repository.recordUssdParse("main-balance", noPackages, capturedAt = 3000L, subscriptionId = 41)
+
+        repository.observeCurrentValues(41).test {
+            val values = awaitItem()
+            assertEquals(30.0, values[FieldTypes.MAIN_BALANCE]?.numericValue)
+            assertNull(values[FieldTypes.DATA_DATOS_MB])
+            assertNull(values[FieldTypes.VOICE_MINUTES_REMAINING])
+            assertNull(values[FieldTypes.VOICE_DAYS_REMAINING])
+            assertNull(values[FieldTypes.SMS_COUNT_REMAINING])
+
+            repository.recordUssdParse(
+                "main-balance", "Saldo: 30 CUP. Voz: 00:15:00.",
+                capturedAt = 4000L, subscriptionId = 41
+            )
+            val renewed = awaitItem()
+            assertEquals(15.0, renewed[FieldTypes.VOICE_MINUTES_REMAINING]?.numericValue)
+            assertNull(renewed[FieldTypes.VOICE_DAYS_REMAINING])
+        }
+        assertEquals(4096.0, repository.getCurrentValues(42)[FieldTypes.DATA_DATOS_MB]?.numericValue)
+        repository.observeHistory(FieldTypes.VOICE_DAYS_REMAINING).test {
+            assertEquals(19.0, awaitItem().single().numericValue)
+        }
+    }
+
+    @Test
+    fun `dedicated replies remove missing or inactive packages but a failed reply preserves them`() = runTest {
+        suspend fun save(code: String, raw: String, at: Long) =
+            repository.recordUssdParse(code, raw, capturedAt = at, subscriptionId = 41)
+
+        save("main-balance", "Saldo: 30 CUP. Datos: 4 GB. Voz: 00:45:00. SMS: 57.", 1000L)
+        save("data-plan", "Tarifa: No activa. Datos: 4 GB validos 21 dias. toDus: 80 MB validos 3 dias.", 2000L)
+        save("bonus-usd-plans", "Datos.cu: 300 MB vence 29-10-26.", 2000L)
+        assertEquals(false, save("data-plan", "Servicio no disponible", 3000L))
+        assertEquals(4096.0, repository.getCurrentValues(41)[FieldTypes.DATA_DATOS_MB]?.numericValue)
+
+        save("voice-balance", "Usted debe adquirir un plan de minutos", 4000L)
+        save("sms-balance", "Usted debe adquirir un plan de SMS", 4000L)
+        save("bonus-usd-plans", "Usted no dispone de bonos activos.", 4000L)
+        save("data-plan", "Tarifa: No activa. Datos: 4 GB no activos. Diaria: 195 MB validos 24 horas.", 4000L)
+
+        val values = repository.getCurrentValues(41)
+        assertNull(values[FieldTypes.VOICE_MINUTES_REMAINING])
+        assertNull(values[FieldTypes.SMS_COUNT_REMAINING])
+        assertNull(values[FieldTypes.BONUS_DATOS_CU_MB])
+        assertNull(values[FieldTypes.DATA_DATOS_MB])
+        assertNull(values[FieldTypes.DATA_DATOS_DAYS])
+        assertNull(values[FieldTypes.DATA_TODUS_MB])
+        assertEquals(195.0, values[FieldTypes.DATA_DIARIA_MB]?.numericValue)
+
+        save("data-plan", "Tarifa: No activa. Ud debe adquirir una oferta.", 5000L)
+        assertNull(repository.getCurrentValues(41)[FieldTypes.DATA_DIARIA_MB])
     }
 
     @Test

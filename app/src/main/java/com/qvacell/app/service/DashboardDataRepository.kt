@@ -10,7 +10,9 @@ import com.qvacell.app.parsing.ParseResult
 import com.qvacell.app.parsing.ParsedDashboardValue
 import com.qvacell.app.parsing.SmsParsers
 import com.qvacell.app.parsing.UssdParsers
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
 /**
@@ -31,14 +33,15 @@ class DashboardDataRepository(
 
     fun observeCurrentValues(subscriptionId: Int? = null): Flow<Map<String, DashboardValueSnapshot>> =
         (subscriptionId?.let { valueDao.observeForSubscription("sim:$it:") }
-            ?: valueDao.observeAllLatestPerField()).map(::reconcile)
+            ?: valueDao.observeAll()).map(::reconcileDashboardReadings)
+            .flowOn(Dispatchers.Default)
 
     fun observeHistory(fieldType: String): Flow<List<DashboardValueSnapshot>> =
         valueDao.observeHistory(fieldType)
 
     suspend fun getCurrentValues(subscriptionId: Int? = null): Map<String, DashboardValueSnapshot> =
-        reconcile(subscriptionId?.let { valueDao.getForSubscription("sim:$it:") }
-            ?: valueDao.getLatestPerField())
+        reconcileDashboardReadings(subscriptionId?.let { valueDao.getForSubscription("sim:$it:") }
+            ?: valueDao.getAll())
 
     fun observeAnchors(): Flow<List<SourceAnchor>> = anchorDao.observeAll()
 
@@ -59,14 +62,15 @@ class DashboardDataRepository(
         subscriptionId: Int? = null
     ): Boolean {
         val signalId = if (subscriptionId == null) "ussd:$codeId" else "sim:$subscriptionId:ussd:$codeId"
-        upsertAnchorSeen(signalId, "USSD", rawText, capturedAt)
         val result = UssdParsers.forCode(codeId).parse(rawText)
-        if (result is ParseResult.Success) {
-            result.value.forEach { valueDao.insert(it.toSnapshot(signalId, SourceKind.USSD_REAL, capturedAt)) }
-            upsertAnchorParsed(signalId, "USSD", rawText, capturedAt)
-            return true
+        return database.withTransaction {
+            upsertAnchorSeen(signalId, "USSD", rawText, capturedAt)
+            if (result is ParseResult.Success) {
+                result.value.forEach { valueDao.insert(it.toSnapshot(signalId, SourceKind.USSD_REAL, capturedAt)) }
+                upsertAnchorParsed(signalId, "USSD", rawText, capturedAt)
+            }
+            result is ParseResult.Success
         }
-        return false
     }
 
     /** [messageTimestamp] MUST be the SMS's own timestamp (e.g. Telephony.Sms.DATE), never
@@ -119,13 +123,6 @@ class DashboardDataRepository(
             )
         )
     }
-
-    private fun reconcile(rows: List<DashboardValueSnapshot>): Map<String, DashboardValueSnapshot> =
-        rows.groupBy { it.fieldType }.mapNotNull { (fieldType, snapshots) ->
-            val real = snapshots.filter { it.sourceKind != SourceKind.ESTIMATED }.maxByOrNull { it.capturedAt }
-            val chosen = real ?: snapshots.filter { it.sourceKind == SourceKind.ESTIMATED }.maxByOrNull { it.capturedAt }
-            chosen?.let { fieldType to it }
-        }.toMap()
 
     private fun ParsedDashboardValue.toSnapshot(sourceSignalId: String, sourceKind: String, capturedAt: Long) =
         DashboardValueSnapshot(
