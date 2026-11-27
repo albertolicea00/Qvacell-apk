@@ -52,11 +52,18 @@ internal fun formatTimeAgo(epochMillis: Long?): String {
 @Composable
 internal fun TimeAgoText(
     epochMillis: Long?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    hasExpiredPackage: Boolean = false
 ) {
     val staleDays = LocalStaleDaysThreshold.current
-    val text = formatTimeAgo(epochMillis)
+    val updated = formatTimeAgo(epochMillis)
+    val text = if (hasExpiredPackage) {
+        stringResource(R.string.dashboard_package_expired_update, updated)
+    } else {
+        updated
+    }
     val color = when {
+        hasExpiredPackage -> MaterialTheme.colorScheme.error
         epochMillis == null -> Color(0xFFE53935)
         (System.currentTimeMillis() - epochMillis) / 86_400_000 >= staleDays ->
             Color(0xFFFB8C00)

@@ -44,7 +44,9 @@ fun VoiceSmsRow(
     voiceIsLoading: Boolean = false,
     smsIsLoading: Boolean = false,
     onVoiceQuery: (() -> Unit)? = null,
-    onSmsQuery: (() -> Unit)? = null
+    onSmsQuery: (() -> Unit)? = null,
+    voiceExpired: Boolean = false,
+    smsExpired: Boolean = false
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         LoadingCardBorder(isLoading = voiceIsLoading, modifier = Modifier.weight(1f)) {
@@ -57,6 +59,7 @@ fun VoiceSmsRow(
                 value = voiceDuration,
                 hasFetched = voiceHasFetched,
                 lastUpdatedAt = voiceLastUpdatedAt,
+                expired = voiceExpired,
                 onQuery = onVoiceQuery
             )
         }
@@ -70,6 +73,7 @@ fun VoiceSmsRow(
                 value = smsCount,
                 hasFetched = smsHasFetched,
                 lastUpdatedAt = smsLastUpdatedAt,
+                expired = smsExpired,
                 onQuery = onSmsQuery
             )
         }
@@ -86,6 +90,7 @@ private fun UsageStatCard(
     value: String,
     hasFetched: Boolean = true,
     lastUpdatedAt: Long? = null,
+    expired: Boolean = false,
     onQuery: (() -> Unit)? = null
 ) {
     val cardShape = RoundedCornerShape(20.dp)
@@ -157,7 +162,7 @@ private fun UsageStatCard(
                         )
                     }
                 }
-                TimeAgoText(lastUpdatedAt)
+                TimeAgoText(lastUpdatedAt, hasExpiredPackage = expired)
             }
         }
     }

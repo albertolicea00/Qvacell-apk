@@ -784,6 +784,7 @@
     <string name="contact_hidden">Hidden</string>
     <!-- Network and time status -->
     <string name="dashboard_not_updated">Not updated</string>
+    <string name="dashboard_package_expired_update">Expired package · %1$s</string>
     <string name="dashboard_updated_minutes_ago">Updated %1$d min ago</string>
     <string name="dashboard_updated_hours_ago">Updated %1$d h ago</string>
     <string name="dashboard_can_recharge_on">Can recharge on %1$s</string>

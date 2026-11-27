@@ -69,6 +69,8 @@ import com.qvacell.app.ui.components.hasCellularService
 import com.qvacell.app.ui.components.rememberCubacelStatus
 import com.qvacell.app.data.SettingsDataStore
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qvacell.app.ui.components.CorporateBalanceCard
 import com.qvacell.app.ui.components.DataUsageCard
@@ -136,6 +138,9 @@ fun DynamicDashboardContent(
 
     var hasSignal by remember { mutableStateOf(hasCellularService(context)) }
     var now by remember { mutableStateOf(Instant.now()) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        now = Instant.now()
+    }
     LaunchedEffect(Unit) {
         while (true) {
             hasSignal = hasCellularService(context)
@@ -282,15 +287,17 @@ fun DynamicDashboardContent(
                 val sms = values[FieldTypes.SMS_COUNT_REMAINING]
                 val voiceExpiry = voice.expiryFrom(values[FieldTypes.VOICE_DAYS_REMAINING])
                 val smsExpiry = sms.expiryFrom(values[FieldTypes.SMS_DAYS_REMAINING])
+                val voiceExpired = voiceExpiry.hasExpiredBy(today)
+                val smsExpired = smsExpiry.hasExpiredBy(today)
                 val voiceCheckedAt = voice?.capturedAt
                     ?: listOfNotNull(values[FieldTypes.VOICE_PLAN_ACTIVE]?.capturedAt, mainCheckedAt).maxOrNull()
                 val smsCheckedAt = sms?.capturedAt
                     ?: listOfNotNull(values[FieldTypes.SMS_PLAN_ACTIVE]?.capturedAt, mainCheckedAt).maxOrNull()
                 VoiceSmsRow(
                     voiceDaysRemaining = voiceExpiry.daysLeft(today)?.let { "${it}d" } ?: "--",
-                    voiceDuration = voice.takeIf { voiceExpiry == null || voiceExpiry >= today }?.textValue ?: "--",
+                    voiceDuration = voice.takeUnless { voiceExpired }?.textValue ?: "--",
                     smsDaysRemaining = smsExpiry.daysLeft(today)?.let { "${it}d" } ?: "--",
-                    smsCount = sms.takeIf { smsExpiry == null || smsExpiry >= today }?.numericValue
+                    smsCount = sms.takeUnless { smsExpired }?.numericValue
                         ?.let { DecimalFormat("#,###").format(it.toInt()) } ?: "--",
                     voiceHasFetched = voiceCheckedAt != null,
                     smsHasFetched = smsCheckedAt != null,
@@ -299,7 +306,9 @@ fun DynamicDashboardContent(
                     voiceIsLoading = currentCodeId == "voice-balance",
                     smsIsLoading = currentCodeId == "sms-balance",
                     onVoiceQuery = { requestQuery("voice-balance") },
-                    onSmsQuery = { requestQuery("sms-balance") }
+                    onSmsQuery = { requestQuery("sms-balance") },
+                    voiceExpired = voiceExpired,
+                    smsExpired = smsExpired
                 )
                 val data = values[FieldTypes.DATA_DATOS_MB]
                 val daily = values[FieldTypes.DATA_DIARIA_MB]
@@ -307,39 +316,48 @@ fun DynamicDashboardContent(
                 val dataExpiry = data.expiryFrom(values[FieldTypes.DATA_DATOS_DAYS])
                 val todusExpiry = todus.expiryFrom(values[FieldTypes.DATA_TODUS_DAYS])
                 val dailyExpiry = daily?.let { Instant.ofEpochMilli(it.capturedAt).plus(1, ChronoUnit.DAYS) }
+                val dataExpired = dataExpiry.hasExpiredBy(today)
+                val todusExpired = todusExpiry.hasExpiredBy(today)
+                val dailyExpired = dailyExpiry != null && now >= dailyExpiry
                 val dataCheckedAt = listOfNotNull(values[FieldTypes.DATA_TARIFF_ACTIVE]?.capturedAt, mainCheckedAt).maxOrNull()
                 LoadingCardBorder(isLoading = currentCodeId == "data-plan") {
                     DataUsageCard(
                         daysRemaining = dataExpiry.daysLeft(today)?.let { "$it días restantes" } ?: "--",
-                        packageGb = data.takeIf { dataExpiry == null || dataExpiry >= today }?.numericValue
+                        packageGb = data.takeUnless { dataExpired }?.numericValue
                             ?.let { DecimalFormat("0.00").format(it / 1024.0) } ?: "--",
                         tariffStatus = if (values[FieldTypes.DATA_TARIFF_ACTIVE]?.numericValue == 1.0) "Activa" else "No Activa",
-                        diariaMb = formatAmount(daily.takeIf { dailyExpiry != null && now < dailyExpiry }?.numericValue),
+                        diariaMb = formatAmount(daily.takeUnless { dailyExpired }?.numericValue),
                         diariaExpiry = dailyExpiry?.atZone(ZoneId.systemDefault())?.toLocalDate()
                             ?.let { formatSpanishDate(it) } ?: "--",
                         datosExpiry = dataExpiry?.let { formatSpanishDate(it) } ?: "--",
-                        todusMb = formatAmount(todus.takeIf { todusExpiry == null || todusExpiry >= today }?.numericValue),
+                        todusMb = formatAmount(todus.takeUnless { todusExpired }?.numericValue),
                         todusExpiry = todusExpiry?.let { formatSpanishDate(it) } ?: "--",
                         hasFetched = dataCheckedAt != null,
                         lastUpdatedAt = dataCheckedAt,
-                        onQuery = { requestQuery("data-plan") }
+                        onQuery = { requestQuery("data-plan") },
+                        hasExpiredPackage = dataExpired || dailyExpired || todusExpired
                     )
                 }
-                val bonusExpiry = values[FieldTypes.BONUS_DATOS_CU_EXPIRY].activeBonusExpiry(today)
-                val nightExpiry = values[FieldTypes.BONUS_DATOS_NOCTURNO_EXPIRY].activeBonusExpiry(today)
+                val bonusExpiry = values[FieldTypes.BONUS_DATOS_CU_EXPIRY].recordedBonusExpiry()
+                val nightExpiry = values[FieldTypes.BONUS_DATOS_NOCTURNO_EXPIRY].recordedBonusExpiry()
+                val bonusExpired = bonusExpiry.hasExpiredBy(today)
+                val nightExpired = nightExpiry.hasExpiredBy(today)
+                val activeBonusExpiry = bonusExpiry.takeUnless { bonusExpired }
+                val activeNightExpiry = nightExpiry.takeUnless { nightExpired }
                 LoadingCardBorder(isLoading = currentCodeId == "bonus-usd-plans") {
                     NationalBonusCard(
-                        amount = values[FieldTypes.BONUS_DATOS_CU_MB]?.takeIf { bonusExpiry != null }?.let {
+                        amount = values[FieldTypes.BONUS_DATOS_CU_MB]?.takeIf { activeBonusExpiry != null }?.let {
                             formatAmount(it.numericValue) + " " + (it.unit ?: "MB")
                         } ?: "--",
-                        expiry = bonusExpiry?.let { "Vence ${formatSpanishDate(it)}" } ?: "--",
-                        nocturnoStatus = if (nightExpiry != null) "Activo" else "No Disponible",
-                        nocturnoExpiry = nightExpiry?.let { formatSpanishDate(it) } ?: "--",
+                        expiry = activeBonusExpiry?.let { "Vence ${formatSpanishDate(it)}" } ?: "--",
+                        nocturnoStatus = if (activeNightExpiry != null) "Activo" else "No Disponible",
+                        nocturnoExpiry = activeNightExpiry?.let { formatSpanishDate(it) } ?: "--",
                         hasFetched = (values[FieldTypes.BONUS_ACTIVE]?.capturedAt
                             ?: values[FieldTypes.BONUS_DATOS_CU_MB]?.capturedAt) != null,
                         lastUpdatedAt = values[FieldTypes.BONUS_ACTIVE]?.capturedAt
                             ?: values[FieldTypes.BONUS_DATOS_CU_MB]?.capturedAt,
-                        onQuery = { requestQuery("bonus-usd-plans") }
+                        onQuery = { requestQuery("bonus-usd-plans") },
+                        hasExpiredPackage = bonusExpired || nightExpired
                     )
                 }
             }
@@ -552,11 +570,12 @@ private fun DashboardValueSnapshot?.expiryFrom(validity: DashboardValueSnapshot?
 }
 
 private fun LocalDate?.daysLeft(today: LocalDate): Long? =
-    this?.let { ChronoUnit.DAYS.between(today, it) }?.takeIf { it >= 0 }
+    this?.let { ChronoUnit.DAYS.between(today, it) }?.takeIf { it > 0 }
 
-private fun DashboardValueSnapshot?.activeBonusExpiry(today: LocalDate): LocalDate? =
+private fun LocalDate?.hasExpiredBy(today: LocalDate): Boolean = this != null && this <= today
+
+private fun DashboardValueSnapshot?.recordedBonusExpiry(): LocalDate? =
     this?.dateValue?.let { Instant.ofEpochMilli(it).atOffset(ZoneOffset.UTC).toLocalDate() }
-        ?.takeIf { it >= today }
 
 private fun formatAmount(value: Double?): String {
     if (value == null) return "--"
