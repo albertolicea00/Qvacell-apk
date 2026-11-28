@@ -130,13 +130,13 @@
     <string name="dashboard_refresh_stopped">Se detuvo la actualización.</string>
     <string name="dashboard_refresh_advice_4g">La consulta USSD pudo fallar por cobertura o por el modo de red. Comprueba la señal; si tienes 4G forzada, prueba con la red en modo automático.</string>
     <string name="dashboard_refresh_advice_signal">Comprueba la señal y vuelve a intentar.</string>
-    <string name="dashboard_refresh_possible_corporate">No pudimos consultar tu saldo. Esta SIM parece ser corporativa.</string>
-    <string name="dashboard_refresh_possible_personal">No pudimos consultar tu saldo. Esta SIM parece ser personal.</string>
+    <string name="dashboard_refresh_possible_corporate">La respuesta de saldo indica que esta SIM es corporativa.</string>
+    <string name="dashboard_refresh_possible_personal">La respuesta de saldo indica que esta SIM es personal.</string>
     <string name="dashboard_line_type_action_corporate">Cambiar a Corporativa</string>
     <string name="dashboard_line_type_action_personal">Cambiar a Personal</string>
     <string name="dashboard_line_type_confirm_title">¿Cambiar el tipo de línea?</string>
-    <string name="dashboard_line_type_confirm_corporate">No obtuvimos respuesta al marcar %1$s. Si esta SIM es corporativa, ¿quieres cambiar su configuración a Corporativa ahora? Puedes ajustarlo después en Opciones &gt; SIM y tipo de línea.</string>
-    <string name="dashboard_line_type_confirm_personal">No obtuvimos respuesta al marcar %1$s. Si esta SIM es personal, ¿quieres cambiar su configuración a Personal ahora? Puedes ajustarlo después en Opciones &gt; SIM y tipo de línea.</string>
+    <string name="dashboard_line_type_confirm_corporate">La respuesta de %1$s indica que esta SIM es corporativa. ¿Quieres cambiar su configuración a Corporativa? Puedes ajustarlo después en Opciones &gt; SIM y tipo de línea.</string>
+    <string name="dashboard_line_type_confirm_personal">La respuesta de %1$s indica que esta SIM es personal. ¿Quieres cambiar su configuración a Personal? Puedes ajustarlo después en Opciones &gt; SIM y tipo de línea.</string>
     <string name="dashboard_friends_plan_card">PLAN AMIGO</string>
     <string name="dashboard_recharge_limit">Límite de Recarga Nacional</string>
     <string name="dashboard_recharge_limit_card">Límite Mensual (%1$s)</string>

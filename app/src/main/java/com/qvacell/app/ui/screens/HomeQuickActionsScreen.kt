@@ -85,10 +85,10 @@ fun HomeQuickActionsScreen(
     val cubacelStatus by rememberCubacelStatus(selectedSimSlot)
     val isRefreshing by DashboardRefreshService.isRefreshing.collectAsState()
 
-    var hasSignal by remember { mutableStateOf(hasCellularService(context)) }
-    LaunchedEffect(Unit) {
+    var hasSignal by remember { mutableStateOf(hasCellularService(context, cubacelStatus.subscriptionId)) }
+    LaunchedEffect(cubacelStatus.subscriptionId) {
         while (true) {
-            hasSignal = hasCellularService(context)
+            hasSignal = hasCellularService(context, cubacelStatus.subscriptionId)
             delay(5000)
         }
     }

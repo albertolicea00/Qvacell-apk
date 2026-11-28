@@ -130,13 +130,13 @@
     <string name="dashboard_refresh_stopped">Refresh stopped.</string>
     <string name="dashboard_refresh_advice_4g">The USSD inquiry may have failed because of coverage or network mode. Check your signal; if 4G is forced, try automatic network mode.</string>
     <string name="dashboard_refresh_advice_signal">Check your signal and try again.</string>
-    <string name="dashboard_refresh_possible_corporate">We could not check your balance. This SIM appears to be corporate.</string>
-    <string name="dashboard_refresh_possible_personal">We could not check your balance. This SIM appears to be personal.</string>
+    <string name="dashboard_refresh_possible_corporate">The balance response indicates that this SIM is corporate.</string>
+    <string name="dashboard_refresh_possible_personal">The balance response indicates that this SIM is personal.</string>
     <string name="dashboard_line_type_action_corporate">Change to Corporate</string>
     <string name="dashboard_line_type_action_personal">Change to Personal</string>
     <string name="dashboard_line_type_confirm_title">Change the line type?</string>
-    <string name="dashboard_line_type_confirm_corporate">We did not get a response when dialing %1$s. If this SIM is corporate, do you want to change its settings to Corporate now? You can adjust it later in Options &gt; SIM and line type.</string>
-    <string name="dashboard_line_type_confirm_personal">We did not get a response when dialing %1$s. If this SIM is personal, do you want to change its settings to Personal now? You can adjust it later in Options &gt; SIM and line type.</string>
+    <string name="dashboard_line_type_confirm_corporate">The response to %1$s indicates that this SIM is corporate. Change its setting to Corporate? You can adjust it later in Options &gt; SIM and line type.</string>
+    <string name="dashboard_line_type_confirm_personal">The response to %1$s indicates that this SIM is personal. Change its setting to Personal? You can adjust it later in Options &gt; SIM and line type.</string>
     <string name="dashboard_friends_plan_card">FRIENDS PLAN</string>
     <string name="dashboard_recharge_limit">National Recharge Limit</string>
     <string name="dashboard_recharge_limit_card">Monthly Limit (%1$s)</string>
