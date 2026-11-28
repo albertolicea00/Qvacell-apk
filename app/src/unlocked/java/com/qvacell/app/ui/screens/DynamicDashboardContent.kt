@@ -57,10 +57,7 @@ import com.qvacell.app.service.SimUtils
 import java.text.DecimalFormat
 import java.text.SimpleDateFormat
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
-import java.time.ZoneOffset
-import java.time.temporal.ChronoUnit
 import java.util.Date
 import java.util.Locale
 import com.qvacell.app.ui.components.LocalStaleDaysThreshold
@@ -282,11 +279,12 @@ fun DynamicDashboardContent(
             }
             if (!line.isCorporate) {
                 val mainCheckedAt = values[FieldTypes.MAIN_BALANCE]?.capturedAt
-                val today = now.atZone(ZoneId.systemDefault()).toLocalDate()
+                val zone = ZoneId.systemDefault()
+                val today = now.atZone(zone).toLocalDate()
                 val voice = values[FieldTypes.VOICE_MINUTES_REMAINING]
                 val sms = values[FieldTypes.SMS_COUNT_REMAINING]
-                val voiceExpiry = voice.expiryFrom(values[FieldTypes.VOICE_DAYS_REMAINING])
-                val smsExpiry = sms.expiryFrom(values[FieldTypes.SMS_DAYS_REMAINING])
+                val voiceExpiry = voice.expiryFrom(values[FieldTypes.VOICE_DAYS_REMAINING], zone)
+                val smsExpiry = sms.expiryFrom(values[FieldTypes.SMS_DAYS_REMAINING], zone)
                 val voiceExpired = voiceExpiry.hasExpiredBy(today)
                 val smsExpired = smsExpiry.hasExpiredBy(today)
                 val voiceCheckedAt = voice?.capturedAt
@@ -313,12 +311,12 @@ fun DynamicDashboardContent(
                 val data = values[FieldTypes.DATA_DATOS_MB]
                 val daily = values[FieldTypes.DATA_DIARIA_MB]
                 val todus = values[FieldTypes.DATA_TODUS_MB]
-                val dataExpiry = data.expiryFrom(values[FieldTypes.DATA_DATOS_DAYS])
-                val todusExpiry = todus.expiryFrom(values[FieldTypes.DATA_TODUS_DAYS])
-                val dailyExpiry = daily?.let { Instant.ofEpochMilli(it.capturedAt).plus(1, ChronoUnit.DAYS) }
+                val dataExpiry = data.expiryFrom(values[FieldTypes.DATA_DATOS_DAYS], zone)
+                val todusExpiry = todus.expiryFrom(values[FieldTypes.DATA_TODUS_DAYS], zone)
+                val dailyExpiry = daily.dailyExpiry()
                 val dataExpired = dataExpiry.hasExpiredBy(today)
                 val todusExpired = todusExpiry.hasExpiredBy(today)
-                val dailyExpired = dailyExpiry != null && now >= dailyExpiry
+                val dailyExpired = dailyExpiry.hasExpiredBy(now)
                 val dataCheckedAt = listOfNotNull(values[FieldTypes.DATA_TARIFF_ACTIVE]?.capturedAt, mainCheckedAt).maxOrNull()
                 LoadingCardBorder(isLoading = currentCodeId == "data-plan") {
                     DataUsageCard(
@@ -327,7 +325,7 @@ fun DynamicDashboardContent(
                             ?.let { DecimalFormat("0.00").format(it / 1024.0) } ?: "--",
                         tariffStatus = if (values[FieldTypes.DATA_TARIFF_ACTIVE]?.numericValue == 1.0) "Activa" else "No Activa",
                         diariaMb = formatAmount(daily.takeUnless { dailyExpired }?.numericValue),
-                        diariaExpiry = dailyExpiry?.atZone(ZoneId.systemDefault())?.toLocalDate()
+                        diariaExpiry = dailyExpiry?.atZone(zone)?.toLocalDate()
                             ?.let { formatSpanishDate(it) } ?: "--",
                         datosExpiry = dataExpiry?.let { formatSpanishDate(it) } ?: "--",
                         todusMb = formatAmount(todus.takeUnless { todusExpired }?.numericValue),
@@ -559,23 +557,6 @@ private const val CORPORATE_PORTAL_URL = "https://www.portalcorporativo.etecsa.c
 private val dateFormat = SimpleDateFormat("dd-MM-yyyy", Locale.forLanguageTag("es"))
 
 private fun formatDate(epochMillis: Long): String = dateFormat.format(Date(epochMillis))
-
-private fun DashboardValueSnapshot?.expiryFrom(validity: DashboardValueSnapshot?): LocalDate? {
-    val amount = this ?: return null
-    val days = validity?.numericValue?.toLong() ?: return null
-    val zone = ZoneId.systemDefault()
-    val expiry = Instant.ofEpochMilli(validity.capturedAt).atZone(zone).toLocalDate().plusDays(days)
-    val amountDate = Instant.ofEpochMilli(amount.capturedAt).atZone(zone).toLocalDate()
-    return expiry.takeIf { days >= 0 && it >= amountDate }
-}
-
-private fun LocalDate?.daysLeft(today: LocalDate): Long? =
-    this?.let { ChronoUnit.DAYS.between(today, it) }?.takeIf { it > 0 }
-
-private fun LocalDate?.hasExpiredBy(today: LocalDate): Boolean = this != null && this <= today
-
-private fun DashboardValueSnapshot?.recordedBonusExpiry(): LocalDate? =
-    this?.dateValue?.let { Instant.ofEpochMilli(it).atOffset(ZoneOffset.UTC).toLocalDate() }
 
 private fun formatAmount(value: Double?): String {
     if (value == null) return "--"
