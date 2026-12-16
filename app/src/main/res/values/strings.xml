@@ -798,4 +798,8 @@
     <string name="sim_cubacel_unsupported">La SIM seleccionada no es de Cubacel. Los códigos USSD de Qvacell están diseñados para Cubacel.</string>
     <string name="sim_cubacel_unknown">No se pudo identificar el operador de la SIM seleccionada. Los códigos USSD de Qvacell están diseñados para Cubacel.</string>
     <string name="sim_cubacel_permission">Permite el acceso al estado del teléfono para verificar si la SIM seleccionada es de Cubacel.</string>
+    <string name="usage_experiment">SMS enviados · Experimental</string>
+    <string name="usage_description">Resta un SMS por mensaje enviado a móviles cubanos desde la última consulta.</string>
+    <string name="usage_estimate">Estimación · SMS enviados</string>
+    <string name="usage_missing">Sin estimación. Comprueba la consulta, la SIM y los permisos.</string>
 </resources>

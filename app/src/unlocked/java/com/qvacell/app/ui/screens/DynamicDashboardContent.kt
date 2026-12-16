@@ -103,7 +103,7 @@ fun DynamicDashboardContent(
     val currentCodeId by DashboardRefreshService.currentCodeId.collectAsState()
     // Reset the collector state when the selected subscription changes. collectAsState keeps its
     // last value while switching flows, so without this key the previous SIM can flash briefly.
-    val values = key(line.subscriptionId, line.needsSelection) {
+    val confirmed = key(line.subscriptionId, line.needsSelection) {
         val valuesFlow = remember(dashboardRepository, line.subscriptionId) {
             if (line.subscriptionId == null) {
                 kotlinx.coroutines.flow.flowOf<Map<String, DashboardValueSnapshot>>(emptyMap())
@@ -121,7 +121,7 @@ fun DynamicDashboardContent(
         }
     }
 
-    if (values == null) {
+    if (confirmed == null) {
         DashboardSwitchLoadingSkeleton(isCorporate = line.isCorporate)
         return
     }
@@ -141,6 +141,22 @@ fun DynamicDashboardContent(
             delay(5000)
         }
     }
+
+    val enabled by settings.usageEnabled.collectAsStateWithLifecycle(initialValue = false)
+    val anchor = confirmed[FieldTypes.SMS_COUNT_REMAINING]
+    val estimate = key(anchor, enabled, line.subscriptionId) {
+        var result by remember { mutableStateOf<DashboardValueSnapshot?>(null) }
+        LaunchedEffect(now) {
+            val sub = line.subscriptionId
+            if (enabled && anchor != null && sub != null) {
+                result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    com.qvacell.app.service.UsageProjection.read(context, sub, anchor)
+                }
+            }
+        }
+        result
+    }
+    val values = if (estimate == null) confirmed else confirmed + (estimate.fieldType to estimate)
 
     fun requestQuery(codeId: String) {
         if (isRefreshing || currentCodeId != null) return
@@ -210,6 +226,13 @@ fun DynamicDashboardContent(
                     .padding(top = 16.dp, bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            if (enabled && !line.needsSelection) {
+                Text(
+                    stringResource(if (estimate == null) R.string.usage_missing else R.string.usage_estimate),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
             if (line.needsSelection) {
                 Text(stringResource(R.string.dashboard_choose_sim), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
