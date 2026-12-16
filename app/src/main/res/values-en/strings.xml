@@ -639,7 +639,7 @@
     <string name="dashboard_setting_capture">Data capture (experimental)</string>
     <string name="dashboard_setting_data_management">Saved data</string>
     <string name="dashboard_setting_new_sms">Detect new SMS</string>
-    <string name="dashboard_setting_new_sms_desc">Reads new ETECSA text messages. If you allow call log access, it also estimates your usage.</string>
+    <string name="dashboard_setting_new_sms_desc">Experimental. Reads balances and dates from ETECSA and Cubacel.</string>
     <string name="dashboard_setting_sms_history">Read SMS history</string>
     <string name="dashboard_setting_importing">Importing history...</string>
     <string name="dashboard_setting_sms_history_desc">Imports earlier ETECSA text messages once to fill in dashboard data.</string>

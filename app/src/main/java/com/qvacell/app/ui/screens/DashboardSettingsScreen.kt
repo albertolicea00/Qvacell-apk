@@ -80,10 +80,7 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
     ) { _ ->
         val smsGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECEIVE_SMS) ==
             PackageManager.PERMISSION_GRANTED
-        val callLogGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALL_LOG) ==
-            PackageManager.PERMISSION_GRANTED
         scope.launch { settings.setSmsCaptureEnabled(smsGranted) }
-        DashboardCapture.scheduleEstimationIfEnabled(context, smsGranted && callLogGranted)
     }
 
     fun enableSmsHistory() {
@@ -156,13 +153,11 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
                                 if (checked) {
                                     newSmsPermissionLauncher.launch(
                                         arrayOf(
-                                            Manifest.permission.RECEIVE_SMS,
-                                            Manifest.permission.READ_CALL_LOG
+                                            Manifest.permission.RECEIVE_SMS
                                         )
                                     )
                                 } else {
                                     scope.launch { settings.setSmsCaptureEnabled(false) }
-                                    DashboardCapture.scheduleEstimationIfEnabled(context, false)
                                 }
                             }
                         )

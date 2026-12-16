@@ -18,7 +18,6 @@ object DashboardCapture {
         DialService.dialDirect(context, code.resolvedCode())
     }
 
-    fun scheduleEstimationIfEnabled(context: Context, enabled: Boolean) = Unit
 
     suspend fun triggerSmsBackfill(context: Context, repository: DashboardDataRepository): Boolean = false
 }

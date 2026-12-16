@@ -87,9 +87,6 @@ object DashboardCapture {
         }
     }
 
-    fun scheduleEstimationIfEnabled(context: Context, enabled: Boolean) {
-        if (enabled) EstimationScheduler(context).schedule() else EstimationScheduler(context).cancel()
-    }
 
     /** One-time historical SMS scan, independent of live incoming-SMS capture. */
     suspend fun triggerSmsBackfill(context: Context, repository: DashboardDataRepository): Boolean =
