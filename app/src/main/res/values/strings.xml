@@ -130,13 +130,13 @@
     <string name="dashboard_refresh_stopped">Se detuvo la actualización.</string>
     <string name="dashboard_refresh_advice_4g">La consulta USSD pudo fallar por cobertura o por el modo de red. Comprueba la señal; si tienes 4G forzada, prueba con la red en modo automático.</string>
     <string name="dashboard_refresh_advice_signal">Comprueba la señal y vuelve a intentar.</string>
-    <string name="dashboard_refresh_possible_corporate">No pudimos consultar tu saldo. Esta SIM parece ser corporativa.</string>
-    <string name="dashboard_refresh_possible_personal">No pudimos consultar tu saldo. Esta SIM parece ser personal.</string>
+    <string name="dashboard_refresh_possible_corporate">La respuesta de saldo indica que esta SIM es corporativa.</string>
+    <string name="dashboard_refresh_possible_personal">La respuesta de saldo indica que esta SIM es personal.</string>
     <string name="dashboard_line_type_action_corporate">Cambiar a Corporativa</string>
     <string name="dashboard_line_type_action_personal">Cambiar a Personal</string>
     <string name="dashboard_line_type_confirm_title">¿Cambiar el tipo de línea?</string>
-    <string name="dashboard_line_type_confirm_corporate">No obtuvimos respuesta al marcar %1$s. Si esta SIM es corporativa, ¿quieres cambiar su configuración a Corporativa ahora? Puedes ajustarlo después en Opciones &gt; SIM y tipo de línea.</string>
-    <string name="dashboard_line_type_confirm_personal">No obtuvimos respuesta al marcar %1$s. Si esta SIM es personal, ¿quieres cambiar su configuración a Personal ahora? Puedes ajustarlo después en Opciones &gt; SIM y tipo de línea.</string>
+    <string name="dashboard_line_type_confirm_corporate">La respuesta de %1$s indica que esta SIM es corporativa. ¿Quieres cambiar su configuración a Corporativa? Puedes ajustarlo después en Opciones &gt; SIM y tipo de línea.</string>
+    <string name="dashboard_line_type_confirm_personal">La respuesta de %1$s indica que esta SIM es personal. ¿Quieres cambiar su configuración a Personal? Puedes ajustarlo después en Opciones &gt; SIM y tipo de línea.</string>
     <string name="dashboard_friends_plan_card">PLAN AMIGO</string>
     <string name="dashboard_recharge_limit">Límite de Recarga Nacional</string>
     <string name="dashboard_recharge_limit_card">Límite Mensual (%1$s)</string>
@@ -527,6 +527,7 @@
 
     <!-- Dashboard Tiles -->
     <string name="dashboard_consultas">CONSULTAS</string>
+    <string name="inquiry_in_progress">Hay una consulta en curso.</string>
     <string name="dashboard_tile_balance">Saldo</string>
     <string name="dashboard_tile_limit">Límite</string>
     <string name="dashboard_tile_corp">Corp</string>
@@ -591,7 +592,7 @@
     <string name="dashboard_help_status_desc">“No consultado” significa que aún no hay una respuesta guardada; “sin paquete” significa que la consulta respondió pero no encontró uno activo. La fecha indica cuándo se obtuvo el dato. Los colores ayudan a distinguir la información reciente de la antigua.</string>
     <string name="dashboard_help_capture_title">Captura y permisos</string>
     <string name="dashboard_help_ussd_capture_title">Consultas desde Marcación Rápida</string>
-    <string name="dashboard_help_ussd_capture_desc">“Consulta automática de saldo” permite leer la respuesta USSD sin dejar abierto el marcador al usar Marcación Rápida; requiere permiso para realizar llamadas. Si está desactivada, esas acciones abren el marcador. Esta captura es independiente de la actualización del Dashboard Dinámico.</string>
+    <string name="dashboard_help_ussd_capture_desc">Las consultas de Inicio muestran la respuesta USSD y guardan los datos que reconoce el Dashboard Dinámico. Se requiere permiso para realizar llamadas.</string>
     <string name="dashboard_help_sms_capture_title">SMS e información estimada</string>
     <string name="dashboard_help_sms_capture_desc">“Detectar nuevos SMS” procesa mensajes de ETECSA que lleguen después de activarlo. “Leer historial de SMS” importa mensajes anteriores una sola vez y requiere acceso a SMS. Si también permites acceso al registro de llamadas, Qvacell puede estimar llamadas, minutos y SMS enviados; esas cifras son aproximadas. Ambas opciones de captura empiezan desactivadas.</string>
     <string name="dashboard_help_storage_title">Datos guardados</string>
@@ -637,10 +638,8 @@
     <string name="dashboard_setting_animated_border">Borde animado</string>
     <string name="dashboard_setting_capture">Captura de datos (experimental)</string>
     <string name="dashboard_setting_data_management">Datos guardados</string>
-    <string name="dashboard_setting_auto_balance">Consulta automática de saldo</string>
-    <string name="dashboard_setting_auto_balance_desc">Lee la respuesta USSD sin abrir el marcador, usando el mismo permiso de Compras.</string>
     <string name="dashboard_setting_new_sms">Detectar nuevos SMS</string>
-    <string name="dashboard_setting_new_sms_desc">Lee los nuevos SMS de ETECSA. Si permites el registro de llamadas, también estima tu consumo.</string>
+    <string name="dashboard_setting_new_sms_desc">Experimental. Lee saldos y fechas de ETECSA y Cubacel.</string>
     <string name="dashboard_setting_sms_history">Leer historial de SMS</string>
     <string name="dashboard_setting_importing">Importando historial...</string>
     <string name="dashboard_setting_sms_history_desc">Importa una vez los SMS anteriores de ETECSA para completar los datos del dashboard.</string>
@@ -799,4 +798,8 @@
     <string name="sim_cubacel_unsupported">La SIM seleccionada no es de Cubacel. Los códigos USSD de Qvacell están diseñados para Cubacel.</string>
     <string name="sim_cubacel_unknown">No se pudo identificar el operador de la SIM seleccionada. Los códigos USSD de Qvacell están diseñados para Cubacel.</string>
     <string name="sim_cubacel_permission">Permite el acceso al estado del teléfono para verificar si la SIM seleccionada es de Cubacel.</string>
+    <string name="usage_experiment">Llamadas salientes · Experimental</string>
+    <string name="usage_description">Resta la duración de llamadas a móviles cubanos desde la última consulta.</string>
+    <string name="usage_estimate">Estimación · Llamadas salientes</string>
+    <string name="usage_missing">Sin estimación. Comprueba la consulta, la SIM y los permisos.</string>
 </resources>

@@ -51,6 +51,7 @@ import com.qvacell.app.data.CatalogRepository
 import com.qvacell.app.R
 import com.qvacell.app.data.FieldTypes
 import com.qvacell.app.model.DashboardValueSnapshot
+import com.qvacell.app.model.UssdCode
 import com.qvacell.app.service.DashboardDataRepository
 import com.qvacell.app.service.DashboardRefreshService
 import com.qvacell.app.service.SimUtils
@@ -62,7 +63,6 @@ import java.util.Date
 import java.util.Locale
 import com.qvacell.app.ui.components.LocalStaleDaysThreshold
 import com.qvacell.app.ui.components.formatSpanishDate
-import com.qvacell.app.ui.components.hasCellularService
 import com.qvacell.app.ui.components.rememberCubacelStatus
 import com.qvacell.app.data.SettingsDataStore
 import androidx.compose.runtime.CompositionLocalProvider
@@ -85,12 +85,10 @@ import androidx.compose.ui.res.stringResource
 fun DynamicDashboardContent(
     repository: CatalogRepository,
     dashboardRepository: DashboardDataRepository,
-    ussdCaptureEnabled: Boolean,
     cardTapMode: String
 ) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
-    val catalogRepository = remember { repository }
     val settings = remember { SettingsDataStore(context) }
     val simPreferences by settings.simSelectorPreferences.collectAsStateWithLifecycle(initialValue = null)
     if (simPreferences == null) {
@@ -105,7 +103,7 @@ fun DynamicDashboardContent(
     val currentCodeId by DashboardRefreshService.currentCodeId.collectAsState()
     // Reset the collector state when the selected subscription changes. collectAsState keeps its
     // last value while switching flows, so without this key the previous SIM can flash briefly.
-    val values = key(line.subscriptionId, line.needsSelection) {
+    val confirmed = key(line.subscriptionId, line.needsSelection) {
         val valuesFlow = remember(dashboardRepository, line.subscriptionId) {
             if (line.subscriptionId == null) {
                 kotlinx.coroutines.flow.flowOf<Map<String, DashboardValueSnapshot>>(emptyMap())
@@ -123,39 +121,50 @@ fun DynamicDashboardContent(
         }
     }
 
-    if (values == null) {
+    if (confirmed == null) {
         DashboardSwitchLoadingSkeleton(isCorporate = line.isCorporate)
         return
     }
 
-    var pendingAction by remember { mutableStateOf<Triple<String, String, () -> Unit>?>(null) }
+    var pendingQuery by remember(line) { mutableStateOf<UssdCode?>(null) }
 
     val staleDays by settings.staleDaysThreshold.collectAsStateWithLifecycle(initialValue = 14)
     val loadingStyle by settings.dashboardLoadingStyle.collectAsStateWithLifecycle(initialValue = "sweep")
 
-    var hasSignal by remember { mutableStateOf(hasCellularService(context)) }
     var now by remember { mutableStateOf(Instant.now()) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         now = Instant.now()
     }
     LaunchedEffect(Unit) {
         while (true) {
-            hasSignal = hasCellularService(context)
             now = Instant.now()
             delay(5000)
         }
     }
 
-    fun requestQuery(codeId: String) {
-        if (!hasSignal || cubacelStatus.blocksDashboardRefresh || line.needsSelection) return
-        val code = catalogRepository.findCodeById(codeId) ?: return
-        val needsConfirm = cardTapMode == "tap_confirm" || cardTapMode == "long_confirm"
-        if (needsConfirm) {
-            pendingAction = Triple(code.title.value, code.details.value) {
-                DashboardRefreshService.refreshCode(context, code, dashboardRepository)
+    val enabled by settings.usageEnabled.collectAsStateWithLifecycle(initialValue = false)
+    val anchor = confirmed[FieldTypes.VOICE_MINUTES_REMAINING]
+    val estimate = key(anchor, enabled, line.subscriptionId) {
+        var result by remember { mutableStateOf<DashboardValueSnapshot?>(null) }
+        LaunchedEffect(now) {
+            val sub = line.subscriptionId
+            if (enabled && anchor != null && sub != null) {
+                result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    com.qvacell.app.service.UsageProjection.read(context, sub, anchor)
+                }
             }
+        }
+        result
+    }
+    val values = if (estimate == null) confirmed else confirmed + (estimate.fieldType to estimate)
+
+    fun requestQuery(codeId: String) {
+        if (isRefreshing || currentCodeId != null) return
+        val code = repository.findCodeById(codeId) ?: return
+        if (cardTapMode == "tap_confirm" || cardTapMode == "long_confirm") {
+            pendingQuery = code
         } else {
-            DashboardRefreshService.refreshCode(context, code, dashboardRepository)
+            DashboardRefreshService.refreshCode(context, code, line, dashboardRepository)
         }
     }
 
@@ -168,12 +177,12 @@ fun DynamicDashboardContent(
     ) {
     PullToRefreshBox(
         isRefreshing = isRefreshing,
-        onRefresh = { if (hasSignal && !cubacelStatus.blocksDashboardRefresh) DashboardRefreshService.refresh(context, catalogRepository, dashboardRepository) },
+        onRefresh = { DashboardRefreshService.refresh(context, repository, dashboardRepository) },
         modifier = Modifier.fillMaxSize(),
         state = pullState,
         indicator = {}
     ) {
-        val activePull = pullState.distanceFraction > 0f && !isRefreshing && hasSignal && !cubacelStatus.blocksDashboardRefresh
+        val activePull = pullState.distanceFraction > 0f && !isRefreshing
         val pullOffset = if (activePull) (pullState.distanceFraction * 60).coerceAtMost(60f) else 0f
 
         Box(modifier = Modifier.fillMaxSize()) {
@@ -217,6 +226,13 @@ fun DynamicDashboardContent(
                     .padding(top = 16.dp, bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            if (enabled && !line.needsSelection) {
+                Text(
+                    stringResource(if (estimate == null) R.string.usage_missing else R.string.usage_estimate),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
             if (line.needsSelection) {
                 Text(stringResource(R.string.dashboard_choose_sim), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -287,10 +303,12 @@ fun DynamicDashboardContent(
                 val smsExpiry = sms.expiryFrom(values[FieldTypes.SMS_DAYS_REMAINING], zone)
                 val voiceExpired = voiceExpiry.hasExpiredBy(today)
                 val smsExpired = smsExpiry.hasExpiredBy(today)
-                val voiceCheckedAt = voice?.capturedAt
-                    ?: listOfNotNull(values[FieldTypes.VOICE_PLAN_ACTIVE]?.capturedAt, mainCheckedAt).maxOrNull()
-                val smsCheckedAt = sms?.capturedAt
-                    ?: listOfNotNull(values[FieldTypes.SMS_PLAN_ACTIVE]?.capturedAt, mainCheckedAt).maxOrNull()
+                val voiceCheckedAt = listOfNotNull(
+                    voice?.capturedAt, values[FieldTypes.VOICE_PLAN_ACTIVE]?.capturedAt, mainCheckedAt
+                ).maxOrNull()
+                val smsCheckedAt = listOfNotNull(
+                    sms?.capturedAt, values[FieldTypes.SMS_PLAN_ACTIVE]?.capturedAt, mainCheckedAt
+                ).maxOrNull()
                 VoiceSmsRow(
                     voiceDaysRemaining = voiceExpiry.daysLeft(today)?.let { "${it}d" } ?: "--",
                     voiceDuration = voice.takeUnless { voiceExpired }?.textValue ?: "--",
@@ -317,7 +335,14 @@ fun DynamicDashboardContent(
                 val dataExpired = dataExpiry.hasExpiredBy(today)
                 val todusExpired = todusExpiry.hasExpiredBy(today)
                 val dailyExpired = dailyExpiry.hasExpiredBy(now)
-                val dataCheckedAt = listOfNotNull(values[FieldTypes.DATA_TARIFF_ACTIVE]?.capturedAt, mainCheckedAt).maxOrNull()
+                val dataCheckedAt = listOfNotNull(
+                    values[FieldTypes.DATA_TARIFF_ACTIVE]?.capturedAt,
+                    values[FieldTypes.DATA_PLAN_ACTIVE]?.capturedAt,
+                    data?.capturedAt,
+                    daily?.capturedAt,
+                    todus?.capturedAt,
+                    mainCheckedAt
+                ).maxOrNull()
                 LoadingCardBorder(isLoading = currentCodeId == "data-plan") {
                     DataUsageCard(
                         daysRemaining = dataExpiry.daysLeft(today)?.let { "$it días restantes" } ?: "--",
@@ -364,24 +389,24 @@ fun DynamicDashboardContent(
     }
     }
 
-    pendingAction?.let { (title, details, action) ->
+    pendingQuery?.let { code ->
         AlertDialog(
-            onDismissRequest = { pendingAction = null },
-            title = { Text(title) },
-            text = { Text(details) },
+            onDismissRequest = { pendingQuery = null },
+            title = { Text(code.title.value) },
+            text = { Text(code.details.value) },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        pendingAction = null
-                        action()
+                        pendingQuery = null
+                        DashboardRefreshService.refreshCode(context, code, line, dashboardRepository)
                     }
                 ) {
-                    Text("Aceptar")
+                    Text(stringResource(R.string.action_accept))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingAction = null }) {
-                    Text("Cancelar")
+                TextButton(onClick = { pendingQuery = null }) {
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )

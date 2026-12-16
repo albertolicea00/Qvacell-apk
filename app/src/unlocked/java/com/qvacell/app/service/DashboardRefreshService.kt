@@ -6,21 +6,20 @@ import android.content.pm.PackageManager
 import android.provider.Settings
 import android.telephony.ServiceState
 import android.telephony.TelephonyManager
+import android.util.Log
 import androidx.core.content.ContextCompat
 import com.qvacell.app.R
 import com.qvacell.app.data.CatalogRepository
 import com.qvacell.app.data.FieldTypes
 import com.qvacell.app.data.SettingsDataStore
 import com.qvacell.app.model.UssdCode
-import com.qvacell.app.ui.components.hasCellularService
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlin.coroutines.resume
 
 object DashboardRefreshService {
 
@@ -54,75 +53,75 @@ object DashboardRefreshService {
     }
 
     fun refresh(context: Context, catalogRepository: CatalogRepository, dashboardRepository: DashboardDataRepository) {
-        if (_isRefreshing.value) return
-        _lineTypeSuggestion.value = null
+        launchRefresh(context, batch = true) {
+            val settings = SettingsDataStore(context).simSelectorPreferences.first() ?: return@launchRefresh
+            val line = SimUtils.resolveDashboardLine(context, settings.selectedSlot, settings.appearances)
+            val subscriptionId = checkLine(context, line, batch = true) ?: return@launchRefresh
+            var skipVoice = false
+            var skipSms = false
+            var completedQuerySuccessfully = false
+
+            val refreshCodes = if (line.isCorporate) listOf(line.balanceCodeId)
+                else listOf(line.balanceCodeId) + REFRESH_ORDER
+            for (codeId in refreshCodes) {
+                if (skipVoice && codeId == "voice-balance") continue
+                if (skipSms && codeId == "sms-balance") continue
+
+                val code = catalogRepository.findCodeById(codeId)
+                if (code == null) {
+                    _refreshFailure.value = context.getString(R.string.dashboard_refresh_stopped)
+                    break
+                }
+                val succeeded = query(
+                    context, code, line, subscriptionId, dashboardRepository,
+                    batch = true, previousQuerySucceeded = completedQuerySuccessfully
+                )
+                if (!succeeded) break
+
+                completedQuerySuccessfully = true
+                if (codeId == line.balanceCodeId) {
+                    val current = dashboardRepository.getCurrentValues(subscriptionId)
+                    skipVoice = current[FieldTypes.VOICE_MINUTES_REMAINING] == null
+                    skipSms = current[FieldTypes.SMS_COUNT_REMAINING] == null
+                }
+            }
+        }
+    }
+
+    fun refreshCode(
+        context: Context,
+        code: UssdCode,
+        line: SimUtils.DashboardLine,
+        dashboardRepository: DashboardDataRepository
+    ) {
+        launchRefresh(context, batch = false) {
+            val subscriptionId = checkLine(context, line, batch = false) ?: return@launchRefresh
+            if (code.id in setOf("main-balance", "corp-balance") && code.id != line.balanceCodeId) {
+                _refreshFailure.value = context.getString(R.string.dashboard_refresh_sim_not_applicable)
+                return@launchRefresh
+            }
+            query(context, code, line, subscriptionId, dashboardRepository, batch = false)
+        }
+    }
+
+    private fun launchRefresh(context: Context, batch: Boolean, refresh: suspend () -> Unit) {
+        if (_currentCodeId.value != null || !_isRefreshing.compareAndSet(false, true)) return
+        clearLineTypeSuggestion()
         if (!DialService.hasCallPermission(context)) {
             _refreshFailure.value = context.getString(R.string.dashboard_refresh_call_permission)
+            _isRefreshing.value = false
             return
         }
-        if (!hasDashboardService(context)) {
-            _refreshFailure.value = context.getString(R.string.dashboard_refresh_no_service)
-            return
-        }
-
-        _isRefreshing.value = true
-        _refreshFailure.value = null
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val line = selectedDashboardLine(context) ?: return@launch
-                if (line.needsSelection) {
-                    _refreshFailure.value = context.getString(R.string.dashboard_choose_sim)
-                    return@launch
-                }
-                var skipVoice = false
-                var skipSms = false
-                var completedQuerySuccessfully = false
-
-                val refreshCodes = if (line.isCorporate) listOf(line.balanceCodeId)
-                    else listOf(line.balanceCodeId) + REFRESH_ORDER
-                for (codeId in refreshCodes) {
-                    if (skipVoice && codeId == "voice-balance") continue
-                    if (skipSms && codeId == "sms-balance") continue
-
-                    _currentCodeId.value = codeId
-                    val code = catalogRepository.findCodeById(codeId) ?: break
-                    val result = requestUssdSuspend(context, code, line.subscriptionId)
-                    when (result) {
-                        is UssdCaptureResult.Success -> {
-                            if (codeId == line.balanceCodeId && MmiErrorClassifier.isMmiErrorResponse(result.response)) {
-                                if (!suggestLineTypeChange(context, line, code)) {
-                                    _refreshFailure.value = context.getString(R.string.dashboard_refresh_parse_failed_batch)
-                                }
-                                break
-                            }
-                            if (!dashboardRepository.recordUssdParse(
-                                    codeId, result.response, subscriptionId = line.subscriptionId
-                                )) {
-                                _refreshFailure.value = context.getString(R.string.dashboard_refresh_parse_failed_batch)
-                                break
-                            }
-                        }
-                        is UssdCaptureResult.Failure -> {
-                            reportFailure(
-                                context,
-                                result.reason,
-                                batch = true,
-                                line = line,
-                                code = code,
-                                previousQuerySucceeded = completedQuerySuccessfully
-                            )
-                            break
-                        }
-                    }
-
-                    completedQuerySuccessfully = true
-
-                    if (codeId == line.balanceCodeId) {
-                        val current = dashboardRepository.getCurrentValues(line.subscriptionId)
-                        skipVoice = current[FieldTypes.VOICE_MINUTES_REMAINING] == null
-                        skipSms = current[FieldTypes.SMS_COUNT_REMAINING] == null
-                    }
-                }
+                refresh()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("DashboardRefresh", "Dashboard query failed", e)
+                _refreshFailure.value = context.getString(
+                    if (batch) R.string.dashboard_refresh_parse_failed_batch else R.string.dashboard_refresh_parse_failed
+                )
             } finally {
                 _currentCodeId.value = null
                 _isRefreshing.value = false
@@ -130,75 +129,76 @@ object DashboardRefreshService {
         }
     }
 
-    /** Refresh one dynamic-dashboard card without opening the system dialer on failure. */
-    fun refreshCode(context: Context, code: UssdCode, dashboardRepository: DashboardDataRepository) {
-        if (_isRefreshing.value) return
-        _lineTypeSuggestion.value = null
-        if (!DialService.hasCallPermission(context)) {
-            _refreshFailure.value = context.getString(R.string.dashboard_refresh_call_permission)
-            return
+    private fun checkLine(context: Context, line: SimUtils.DashboardLine, batch: Boolean): Int? {
+        val status = CubacelStatus.forSubscription(context, line.subscriptionId)
+        val subscriptionId = line.subscriptionId
+        val warning = when {
+            line.needsSelection -> R.string.dashboard_choose_sim
+            status.blocksDashboardRefresh || subscriptionId == null -> status.warningRes ?: R.string.dashboard_choose_sim
+            !hasDashboardService(context, subscriptionId) -> {
+                if (batch) R.string.dashboard_refresh_no_service else R.string.dashboard_refresh_no_service_query
+            }
+            else -> return subscriptionId
         }
-        if (!hasDashboardService(context)) {
-            _refreshFailure.value = context.getString(R.string.dashboard_refresh_no_service_query)
-            return
+        _refreshFailure.value = context.getString(warning)
+        return null
+    }
+
+    private suspend fun query(
+        context: Context,
+        code: UssdCode,
+        line: SimUtils.DashboardLine,
+        subscriptionId: Int,
+        dashboardRepository: DashboardDataRepository,
+        batch: Boolean,
+        previousQuerySucceeded: Boolean = false
+    ): Boolean {
+        _currentCodeId.value = code.id
+        val status = CubacelStatus.forSubscription(context, subscriptionId)
+        if (status.blocksDashboardRefresh) {
+            _refreshFailure.value = context.getString(requireNotNull(status.warningRes))
+            return false
+        }
+        val result = if (hasDashboardService(context, subscriptionId)) {
+            UssdCaptureService.requestUssd(context, code, subscriptionId)
+        } else {
+            UssdCaptureResult.Failure("service_lost")
         }
 
-        _isRefreshing.value = true
-        _refreshFailure.value = null
-        _currentCodeId.value = code.id
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                val line = selectedDashboardLine(context) ?: return@launch
-                if (line.needsSelection) {
-                    _refreshFailure.value = context.getString(R.string.dashboard_choose_sim)
-                    return@launch
-                }
-                if (code.id in setOf("main-balance", "corp-balance") && code.id != line.balanceCodeId) {
-                    _refreshFailure.value = context.getString(R.string.dashboard_refresh_sim_not_applicable)
-                    return@launch
-                }
-                when (val result = requestUssdSuspend(context, code, line.subscriptionId)) {
-                    is UssdCaptureResult.Success -> {
-                        if (code.id == line.balanceCodeId && MmiErrorClassifier.isMmiErrorResponse(result.response)) {
-                            if (!suggestLineTypeChange(context, line, code)) {
-                                _refreshFailure.value = context.getString(R.string.dashboard_refresh_parse_failed)
-                            }
-                            return@launch
-                        }
-                        if (!dashboardRepository.recordUssdParse(
-                                code.id, result.response, subscriptionId = line.subscriptionId
-                            )) {
-                            _refreshFailure.value = context.getString(R.string.dashboard_refresh_parse_failed)
-                        }
-                    }
-                    is UssdCaptureResult.Failure -> reportFailure(
-                        context, result.reason, batch = false, line = line, code = code
+        when (result) {
+            is UssdCaptureResult.Success -> {
+                val suggestion = LineTypeSuggestion.fromBalanceResponse(line, code, result.response)
+                if (suggestion != null) {
+                    _lineTypeSuggestion.value = suggestion
+                    _refreshFailure.value = context.getString(
+                        if (suggestion.isCorporate) R.string.dashboard_refresh_possible_corporate
+                        else R.string.dashboard_refresh_possible_personal
+                    )
+                } else if (MmiErrorClassifier.isMmiErrorResponse(result.response)) {
+                    reportFailure(context, "mmi_error", batch, subscriptionId, previousQuerySucceeded)
+                } else if (dashboardRepository.recordUssdParse(code.id, result.response, subscriptionId = subscriptionId)) {
+                    return true
+                } else {
+                    _refreshFailure.value = context.getString(
+                        if (batch) R.string.dashboard_refresh_parse_failed_batch else R.string.dashboard_refresh_parse_failed
                     )
                 }
-            } finally {
-                _currentCodeId.value = null
-                _isRefreshing.value = false
             }
+            is UssdCaptureResult.Failure ->
+                reportFailure(context, result.reason, batch, subscriptionId, previousQuerySucceeded)
         }
+        return false
     }
 
     private fun reportFailure(
         context: Context,
         reason: String,
         batch: Boolean,
-        line: SimUtils.DashboardLine,
-        code: UssdCode,
-        previousQuerySucceeded: Boolean = false
+        subscriptionId: Int,
+        previousQuerySucceeded: Boolean
     ) {
-        if (reason == "sim_unavailable") return
-        if (reason == "service_lost" || !hasDashboardService(context)) {
+        if (reason == "service_lost" || !hasDashboardService(context, subscriptionId)) {
             _refreshFailure.value = context.getString(R.string.dashboard_refresh_service_lost)
-            return
-        }
-        if (code.id == line.balanceCodeId &&
-            reason == "carrier_failure_${TelephonyManager.USSD_RETURN_FAILURE}" &&
-            suggestLineTypeChange(context, line, code)
-        ) {
             return
         }
         val cause = context.getString(
@@ -207,89 +207,31 @@ object DashboardRefreshService {
         )
         val stopped = if (batch) context.getString(R.string.dashboard_refresh_stopped) else null
         val advice = context.getString(
-            if (!previousQuerySucceeded && stillOnLte(context)) R.string.dashboard_refresh_advice_4g
+            if (!previousQuerySucceeded && stillOnLte(context, subscriptionId)) R.string.dashboard_refresh_advice_4g
             else R.string.dashboard_refresh_advice_signal
         )
         _refreshFailure.value = listOfNotNull(cause, stopped, advice).joinToString(" ")
     }
 
-    private fun suggestLineTypeChange(
-        context: Context,
-        line: SimUtils.DashboardLine,
-        code: UssdCode
-    ): Boolean {
-        val subscriptionId = line.subscriptionId ?: return false
-        _lineTypeSuggestion.value = LineTypeSuggestion(
-            subscriptionId = subscriptionId,
-            isCorporate = !line.isCorporate,
-            failedCode = code.resolvedCode()
-        )
-        _refreshFailure.value = context.getString(
-            if (line.isCorporate) R.string.dashboard_refresh_possible_personal
-            else R.string.dashboard_refresh_possible_corporate
-        )
-        return true
-    }
-
-    private suspend fun requestUssdSuspend(
-        context: Context,
-        code: UssdCode,
-        subscriptionId: Int?
-    ): UssdCaptureResult = suspendCancellableCoroutine { cont ->
-        val status = CubacelStatus.forSubscription(context, subscriptionId)
-        if (status.blocksDashboardRefresh) {
-            _refreshFailure.value = context.getString(requireNotNull(status.warningRes))
-            cont.resume(UssdCaptureResult.Failure("sim_unavailable"))
-            return@suspendCancellableCoroutine
-        }
-        if (!hasDashboardService(context)) {
-            cont.resume(UssdCaptureResult.Failure("service_lost"))
-            return@suspendCancellableCoroutine
-        }
-        UssdCaptureService.requestUssd(context, code, subscriptionId) { result ->
-            if (cont.isActive) cont.resume(result)
-        }
-    }
-
-    private suspend fun selectedDashboardLine(context: Context): SimUtils.DashboardLine? {
-        val settings = SettingsDataStore(context)
-        val selectedSlot = settings.selectedSimSlot.first()
-        val status = CubacelStatus.read(context, selectedSlot)
-        if (status.blocksDashboardRefresh) {
-            _refreshFailure.value = context.getString(requireNotNull(status.warningRes))
-            return null
-        }
-        return SimUtils.resolveDashboardLine(
-            context,
-            selectedSlot,
-            settings.simAppearances.first()
-        )
-    }
-
-    private fun hasDashboardService(context: Context): Boolean {
+    private fun hasDashboardService(context: Context, subscriptionId: Int): Boolean {
         if (Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 1) return false
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) ==
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            val telephonyManager = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
-            val state = try {
-                telephonyManager?.serviceState?.state
-            } catch (_: SecurityException) {
-                null
-            } catch (_: UnsupportedOperationException) {
-                null
-            }
-            if (state == ServiceState.STATE_OUT_OF_SERVICE || state == ServiceState.STATE_POWER_OFF ||
-                state == ServiceState.STATE_EMERGENCY_ONLY
-            ) return false
+        val telephonyManager = context.getSystemService(TelephonyManager::class.java)
+            ?.createForSubscriptionId(subscriptionId)
+        val state = try {
+            telephonyManager?.serviceState?.state
+        } catch (_: SecurityException) {
+            null
+        } catch (_: UnsupportedOperationException) {
+            null
         }
-        return hasCellularService(context)
+        return state == null || state == ServiceState.STATE_IN_SERVICE
     }
 
-    private fun stillOnLte(context: Context): Boolean {
+    private fun stillOnLte(context: Context, subscriptionId: Int): Boolean {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) !=
             PackageManager.PERMISSION_GRANTED) return false
-        val telephonyManager = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
+        val telephonyManager = context.getSystemService(TelephonyManager::class.java)
+            ?.createForSubscriptionId(subscriptionId)
             ?: return false
         return try {
             val voice = telephonyManager.voiceNetworkType

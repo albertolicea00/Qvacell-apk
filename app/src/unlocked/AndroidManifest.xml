@@ -1,27 +1,3 @@
-<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-
-    <!-- Dashboard data pipeline (full/sideload flavor only). Silent USSD capture reuses the
-         CALL_PHONE permission already declared in the shared manifest for Compras; these three
-         are net-new. RECEIVE_SMS gates new-message capture; READ_SMS gates the optional
-         one-time history import; READ_CALL_LOG enables estimates when new-message capture is on.
-         Both SMS controls are off by default. -->
-    <uses-permission android:name="android.permission.RECEIVE_SMS" />
-    <uses-permission android:name="android.permission.READ_SMS" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
-
-    <application>
-        <receiver
-            android:name=".receiver.EtecsaSmsReceiver"
-            android:exported="true"
-            android:permission="android.permission.BROADCAST_SMS">
-            <intent-filter>
-                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
-            </intent-filter>
-        </receiver>
-
-        <receiver
-            android:name=".receiver.EstimationAlarmReceiver"
-            android:exported="false" />
-    </application>
 </manifest>

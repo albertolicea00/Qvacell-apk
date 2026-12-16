@@ -130,13 +130,13 @@
     <string name="dashboard_refresh_stopped">Refresh stopped.</string>
     <string name="dashboard_refresh_advice_4g">The USSD inquiry may have failed because of coverage or network mode. Check your signal; if 4G is forced, try automatic network mode.</string>
     <string name="dashboard_refresh_advice_signal">Check your signal and try again.</string>
-    <string name="dashboard_refresh_possible_corporate">We could not check your balance. This SIM appears to be corporate.</string>
-    <string name="dashboard_refresh_possible_personal">We could not check your balance. This SIM appears to be personal.</string>
+    <string name="dashboard_refresh_possible_corporate">The balance response indicates that this SIM is corporate.</string>
+    <string name="dashboard_refresh_possible_personal">The balance response indicates that this SIM is personal.</string>
     <string name="dashboard_line_type_action_corporate">Change to Corporate</string>
     <string name="dashboard_line_type_action_personal">Change to Personal</string>
     <string name="dashboard_line_type_confirm_title">Change the line type?</string>
-    <string name="dashboard_line_type_confirm_corporate">We did not get a response when dialing %1$s. If this SIM is corporate, do you want to change its settings to Corporate now? You can adjust it later in Options &gt; SIM and line type.</string>
-    <string name="dashboard_line_type_confirm_personal">We did not get a response when dialing %1$s. If this SIM is personal, do you want to change its settings to Personal now? You can adjust it later in Options &gt; SIM and line type.</string>
+    <string name="dashboard_line_type_confirm_corporate">The response to %1$s indicates that this SIM is corporate. Change its setting to Corporate? You can adjust it later in Options &gt; SIM and line type.</string>
+    <string name="dashboard_line_type_confirm_personal">The response to %1$s indicates that this SIM is personal. Change its setting to Personal? You can adjust it later in Options &gt; SIM and line type.</string>
     <string name="dashboard_friends_plan_card">FRIENDS PLAN</string>
     <string name="dashboard_recharge_limit">National Recharge Limit</string>
     <string name="dashboard_recharge_limit_card">Monthly Limit (%1$s)</string>
@@ -527,6 +527,7 @@
 
     <!-- Dashboard Tiles -->
     <string name="dashboard_consultas">INQUIRIES</string>
+    <string name="inquiry_in_progress">An inquiry is already in progress.</string>
     <string name="dashboard_tile_balance">Balance</string>
     <string name="dashboard_tile_limit">Limit</string>
     <string name="dashboard_tile_corp">Corp</string>
@@ -591,7 +592,7 @@
     <string name="dashboard_help_status_desc">“Not checked” means no response has been saved yet; “no plan” means the inquiry replied but found no active package. The timestamp shows when the data was received. Colors help distinguish recent data from older data.</string>
     <string name="dashboard_help_capture_title">Capture and permissions</string>
     <string name="dashboard_help_ussd_capture_title">Inquiries from Quick Dial</string>
-    <string name="dashboard_help_ussd_capture_desc">“Automatic balance inquiry” reads a USSD response without leaving the dialer open when using Quick Dial; it requires call permission. When off, those actions open the dialer. This capture is separate from Dynamic Dashboard refresh.</string>
+    <string name="dashboard_help_ussd_capture_desc">Home inquiries display the USSD reply and save readings the Dynamic Dashboard recognizes. Phone call permission is required.</string>
     <string name="dashboard_help_sms_capture_title">SMS and estimated usage</string>
     <string name="dashboard_help_sms_capture_desc">“Detect new SMS” processes ETECSA messages received after enabling it. “Read SMS history” imports earlier messages once and needs SMS access. If you also allow call log access, Qvacell can estimate calls, minutes, and sent SMS; these figures are approximate. Both capture options start disabled.</string>
     <string name="dashboard_help_storage_title">Saved data</string>
@@ -637,10 +638,8 @@
     <string name="dashboard_setting_animated_border">Animated border</string>
     <string name="dashboard_setting_capture">Data capture (experimental)</string>
     <string name="dashboard_setting_data_management">Saved data</string>
-    <string name="dashboard_setting_auto_balance">Automatic balance inquiry</string>
-    <string name="dashboard_setting_auto_balance_desc">Reads the USSD response without opening the dialer, using the same permission as Purchases.</string>
     <string name="dashboard_setting_new_sms">Detect new SMS</string>
-    <string name="dashboard_setting_new_sms_desc">Reads new ETECSA text messages. If you allow call log access, it also estimates your usage.</string>
+    <string name="dashboard_setting_new_sms_desc">Experimental. Reads balances and dates from ETECSA and Cubacel.</string>
     <string name="dashboard_setting_sms_history">Read SMS history</string>
     <string name="dashboard_setting_importing">Importing history...</string>
     <string name="dashboard_setting_sms_history_desc">Imports earlier ETECSA text messages once to fill in dashboard data.</string>
@@ -799,4 +798,8 @@
     <string name="sim_cubacel_unsupported">The selected SIM is not from Cubacel. Qvacell USSD codes are designed for Cubacel.</string>
     <string name="sim_cubacel_unknown">Could not identify the selected SIM operator. Qvacell USSD codes are designed for Cubacel.</string>
     <string name="sim_cubacel_permission">Allow phone state access to verify whether the selected SIM is from Cubacel.</string>
+    <string name="usage_experiment">Outgoing calls · Experimental</string>
+    <string name="usage_description">Subtracts call duration to Cuban mobiles since the last query.</string>
+    <string name="usage_estimate">Estimate · Outgoing calls</string>
+    <string name="usage_missing">No estimate. Check the reading, SIM and permissions.</string>
 </resources>

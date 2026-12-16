@@ -30,14 +30,6 @@ class BootCompletedReceiver : BroadcastReceiver() {
                 val scheduler = ReminderScheduler(context)
                 repository.getEnabled().forEach { scheduler.schedule(it) }
 
-                // AlarmManager alarms are cleared on reboot the same way reminders are — re-arm
-                // the estimation engine's alarm too if the user has it enabled (full flavor only;
-                // a no-op on the play flavor).
-                val smsCaptureEnabled = SettingsDataStore(context).smsCaptureEnabled.first()
-                val hasCallLogPermission = ContextCompat.checkSelfPermission(
-                    context, Manifest.permission.READ_CALL_LOG
-                ) == PackageManager.PERMISSION_GRANTED
-                DashboardCapture.scheduleEstimationIfEnabled(context, smsCaptureEnabled && hasCallLogPermission)
             } finally {
                 pendingResult.finish()
             }
