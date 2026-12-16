@@ -310,7 +310,10 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
                 TextButton(onClick = {
                     showFinalClearDashboardDataDialog = false
                     scope.launch {
-                        runCatching { dashboardRepository.clearCollectedData() }
+                        runCatching {
+                            dashboardRepository.clearCollectedData()
+                            settings.setSmsHistoryEnabled(false)
+                        }
                             .onSuccess {
                                 Toast.makeText(context, R.string.dashboard_setting_clear_data_done, Toast.LENGTH_SHORT).show()
                             }

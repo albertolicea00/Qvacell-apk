@@ -13,6 +13,13 @@ class SmsParsersTest {
         assertTrue(SmsParsers.parse("Cubacel", "Promoción de 2GB en su saldo principal.").isEmpty())
     }
 
+    @Test fun expiryAndInsufficientFunds() {
+        val notice = "ALERTA. Su paquete de Datos vence el 15-10-26. Para una nueva compra marque *133#"
+        assertEquals(FieldTypes.DATA_EXPIRY_SMS, SmsParsers.parse("Cubacel", notice).single().fieldType)
+        val failure = "Transferencia de saldo fallida. Ud tiene solo 110.0 CUP."
+        assertEquals(110.0, SmsParsers.parse("ETECSA", failure).single().numericValue)
+    }
+
     @Test fun transferDatesAndLimit() {
         val transfer = SmsParsers.parse("ETECSA", "Transferencia.Saldo principal 9.05 CUP, linea activa hasta 2026-11-25, vence 2027-05-24")
         assertEquals(3, transfer.size)

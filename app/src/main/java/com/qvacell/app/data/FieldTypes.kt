@@ -6,6 +6,7 @@ package com.qvacell.app.data
  * with zero Room schema migration.
  */
 object FieldTypes {
+    const val DATA_EXPIRY_SMS = "data_expiry_sms"
     const val MAIN_BALANCE = "main_balance"
     const val LINE_ACTIVE_UNTIL = "line_active_until"
     const val ACCOUNT_DUE_DATE = "account_due_date"
