@@ -44,6 +44,13 @@ private fun reconcileLine(rows: List<DashboardValueSnapshot>): Collection<Dashbo
         } else {
             emptyList()
         }
+        if (FieldTypes.NATIONAL_RECHARGE_LIMIT_REACHED in received) {
+            // Each reply replaces the previous limit, including any previously available amount.
+            current.keys.removeAll(listOf(
+                FieldTypes.NATIONAL_RECHARGE_LIMIT_AMOUNT, FieldTypes.NATIONAL_RECHARGE_LIMIT_REMAINING,
+                FieldTypes.NATIONAL_RECHARGE_LIMIT_PERIOD_DAYS, FieldTypes.NATIONAL_RECHARGE_LIMIT_AVAILABLE_FROM
+            ))
+        }
         current.putAll(received)
         confirmedFields.addAll(received.keys)
         confirmedFields.addAll(absent)

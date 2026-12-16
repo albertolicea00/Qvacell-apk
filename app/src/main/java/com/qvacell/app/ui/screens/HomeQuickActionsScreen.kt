@@ -66,7 +66,6 @@ fun HomeQuickActionsScreen(
     val repository = remember { CatalogRepository(context) }
     val settings = remember { SettingsDataStore(context) }
     val dashboardRepository = remember { DashboardDataRepository(context) }
-    val ussdCaptureEnabled by settings.ussdCaptureEnabled.collectAsStateWithLifecycle(initialValue = false)
     val quickActionsStyle by settings.quickActionsStyle.collectAsStateWithLifecycle(initialValue = "filled")
     val cardTapMode by settings.cardTapMode.collectAsStateWithLifecycle(initialValue = "tap_confirm")
     val manualHiddenSections by settings.manualHiddenSections.collectAsStateWithLifecycle(initialValue = emptySet())
@@ -85,10 +84,10 @@ fun HomeQuickActionsScreen(
     val cubacelStatus by rememberCubacelStatus(selectedSimSlot)
     val isRefreshing by DashboardRefreshService.isRefreshing.collectAsState()
 
-    var hasSignal by remember { mutableStateOf(hasCellularService(context)) }
-    LaunchedEffect(Unit) {
+    var hasSignal by remember { mutableStateOf(hasCellularService(context, cubacelStatus.subscriptionId)) }
+    LaunchedEffect(cubacelStatus.subscriptionId) {
         while (true) {
-            hasSignal = hasCellularService(context)
+            hasSignal = hasCellularService(context, cubacelStatus.subscriptionId)
             delay(5000)
         }
     }
@@ -232,14 +231,12 @@ fun HomeQuickActionsScreen(
                 DynamicDashboardContent(
                     repository = repository,
                     dashboardRepository = dashboardRepository,
-                    ussdCaptureEnabled = ussdCaptureEnabled,
                     cardTapMode = cardTapMode
                 )
             } else {
                 ManualDashboardContent(
                     repository = repository,
                     dashboardRepository = dashboardRepository,
-                    ussdCaptureEnabled = ussdCaptureEnabled,
                     tileStyle = quickActionsStyle,
                     hiddenSections = manualHiddenSections
                 )

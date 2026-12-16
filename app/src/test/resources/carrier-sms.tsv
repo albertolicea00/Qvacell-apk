@@ -1,0 +1,66 @@
+sender	message	expected
+ETECSA	Usted ha pagado la factura telefonica del numero +53 00000000 con 10.00 CUP.	-
+ETECSA	El codigo para cambiar la contrasenna de su cuenta en Servicios en linea es 000000	-
+ETECSA	Usted ha pagado la factura telefonica del numero +53 00000000 con 12.00 CUP.	-
+ETECSA	Usted ha pagado la factura telefonica del numero +53 00000000 con 13.00 CUP.	-
+ETECSA	Usted ha pagado la factura telefonica del numero +53 00000000 con 14.00 CUP.	-
+ETECSA	Usted ha pagado la factura telefonica del numero +53 00000000 con 15.00 CUP.	-
+ETECSA	Su cuenta nauta hogar usuario@example.invalid ha sido recargada con 16.00 CUP.	-
+ETECSA	Su cuenta nauta hogar usuario@example.invalid ha sido recargada con 17.00 CUP.	-
+ETECSA	Usted ha pagado la factura telefonica del numero +53 00000000 con 18.00 CUP.	-
+ETECSA	Usted alcanzo el monto de recarga permitido en 30 dias (360 CUP), puede recargar posterior al dia  14-12-25	national_recharge_limit_amount=360.0 CUP|national_recharge_limit_reached=1.0|national_recharge_limit_available_from=2025-12-14
+ETECSA	Usted ha pagado la factura telefonica del numero +53 00000000 con 20.00 CUP.	-
+ETECSA	Su cuenta nauta hogar usuario@example.invalid ha sido recargada con 21.00 CUP.	-
+ETECSA	Usted alcanzo el monto de recarga permitido en 30 dias (360 CUP), puede recargar posterior al dia  29-01-26	national_recharge_limit_amount=360.0 CUP|national_recharge_limit_reached=1.0|national_recharge_limit_available_from=2026-01-29
+ETECSA	Su cuenta nauta hogar usuario@example.invalid ha sido recargada con 23.00 CUP.	-
+ETECSA	Usted ha pagado la factura telefonica del numero +53 00000000 con 24.00 CUP.	-
+ETECSA	Usted ha pagado la factura telefonica del numero +53 00000000 con 25.00 CUP.	-
+ETECSA	Su cuenta nauta hogar usuario@example.invalid ha sido recargada con 26.00 CUP.	-
+ETECSA	Usted alcanzo el monto de recarga permitido en 30 dias (360 CUP), puede recargar posterior al dia  01-04-26	national_recharge_limit_amount=360.0 CUP|national_recharge_limit_reached=1.0|national_recharge_limit_available_from=2026-04-01
+ETECSA	Usted ha pagado la factura telefonica del numero +53 00000000 con 28.00 CUP.	-
+ETECSA	Su cuenta nauta hogar usuario@example.invalid ha sido recargada con 29.00 CUP.	-
+ETECSA	Usted alcanzo el monto de recarga permitido en 30 dias (360 CUP), puede recargar posterior al dia  02-05-26	national_recharge_limit_amount=360.0 CUP|national_recharge_limit_reached=1.0|national_recharge_limit_available_from=2026-05-02
+ETECSA	Usted ha pagado la factura telefonica del numero +53 00000000 con 31.00 CUP.	-
+ETECSA	Su cuenta nauta hogar usuario@example.invalid ha sido recargada con 32.00 CUP.	-
+ETECSA	Su cuenta nauta hogar usuario@example.invalid ha sido recargada con 33.00 CUP.	-
+ETECSA	Usted ha transferido 720 CUP al numero 00000000. Saldo principal 4.05 CUP, linea activa hasta 2027-02-26, vence 2027-08-25	main_balance=4.05 CUP|line_active_until=2027-02-26|account_due_date=2027-08-25
+ETECSA	Usted ha pagado la factura telefonica del numero +53 00000000 con 35.00 CUP.	-
+ETECSA	Su cuenta nauta hogar usuario@example.invalid ha sido recargada con 36.00 CUP.	-
+ETECSA	Usted alcanzo el monto de recarga permitido en 30 dias (360 CUP), puede recargar posterior al dia  07-07-26	national_recharge_limit_amount=360.0 CUP|national_recharge_limit_reached=1.0|national_recharge_limit_available_from=2026-07-07
+ETECSA	Usted ha pagado la factura telefonica del numero +53 00000000 con 38.00 CUP.	-
+ETECSA	Usted alcanzo el monto de recarga permitido en 30 dias (360 CUP), puede recargar posterior al dia  09-08-26	national_recharge_limit_amount=360.0 CUP|national_recharge_limit_reached=1.0|national_recharge_limit_available_from=2026-08-09
+ETECSA	ETECSA Plan Nacional: Se ha comprado Plan 2GB+15MIN+20SMS valido por 35 dias, se activa con el primer uso. Se desconto 120.00 CUP. Saldo actual 603.05 CUP	main_balance=603.05 CUP
+ETECSA	Usted ha pagado la factura telefonica del numero +53 00000000 con 41.00 CUP.	-
+ETECSA	Usted ha transferido 360 CUP al numero 00000000. Saldo principal 238.05 CUP, linea activa hasta 2027-06-05, vence 2027-12-02	main_balance=238.05 CUP|line_active_until=2027-06-05|account_due_date=2027-12-02
+ETECSA	Usted ha pagado la factura telefonica del numero +53 00000000 con 43.00 CUP.	-
+ETECSA	Su cuenta nauta hogar usuario@example.invalid ha sido recargada con 44.00 CUP.	-
+ETECSA	ETECSA Plan Nacional: Se ha comprado Plan 2GB+15MIN+20SMS valido por 35 dias, se activa con el primer uso. Se desconto 120.00 CUP. Saldo actual 118.05 CUP	main_balance=118.05 CUP
+ETECSA	Usted alcanzo el monto de recarga permitido en 30 dias (360 CUP), puede recargar posterior al dia  23-09-26	national_recharge_limit_amount=360.0 CUP|national_recharge_limit_reached=1.0|national_recharge_limit_available_from=2026-09-23
+ETECSA	ETECSA Plan Nacional: Se ha comprado Plan 2GB+15MIN+20SMS valido por 35 dias, se activa con el primer uso. Se desconto 120.00 CUP. Saldo actual 358.05 CUP	main_balance=358.05 CUP
+ETECSA	ALERTA. Su plan de Datos vence el 28-09-26. Para una nueva compra marque *133#	data_expiry_sms=2026-09-28
+ETECSA	Usted ha pagado la factura telefonica del numero +53 00000000 con 49.00 CUP.	-
+ETECSA	Usted alcanzo el monto de recarga permitido en 30 dias (360 CUP), puede recargar posterior al dia  25-10-26	national_recharge_limit_amount=360.0 CUP|national_recharge_limit_reached=1.0|national_recharge_limit_available_from=2026-10-25
+ETECSA	ETECSA Plan Nacional: Se ha comprado Plan 2GB+15MIN+20SMS valido por 35 dias, se activa con el primer uso. Se desconto 120.00 CUP. Saldo actual 281.05 CUP	main_balance=281.05 CUP
+ETECSA	ETECSA Plan Nacional: Se ha comprado Plan Diario 200MB valido por 24 horas, se activa con el primer uso. Se desconto 25.00 CUP. Saldo actual 252.05 CUP	main_balance=252.05 CUP
+ETECSA	ETECSA Plan Nacional: Se ha comprado Plan toDus 1GB valido por 35 dias, se activa con el primer uso. Se desconto 25.00 CUP. Saldo actual 227.05 CUP	main_balance=227.05 CUP
+Cubacel	Usted alcanzo el monto de recarga permitido en 30 dias (360 CUP), puede recargar posterior al dia  30-07-25	national_recharge_limit_amount=360.0 CUP|national_recharge_limit_reached=1.0|national_recharge_limit_available_from=2025-07-30
+Cubacel	Ha comprado un plan de 6GB +60MIN +70SMS valido por 35 dias, se activara con el primer uso.	-
+Cubacel	Ud. Tiene 250.00 de saldo por activar el servicio, valido por 330 dias	main_balance=250.0 CUP
+Cubacel	Usted alcanzo el monto de recarga permitido en 30 dias (360 CUP), puede recargar posterior al dia  20-08-25	national_recharge_limit_amount=360.0 CUP|national_recharge_limit_reached=1.0|national_recharge_limit_available_from=2025-08-20
+Cubacel	Ha comprado un plan de 2GB +15MIN +20SMS valido por 35 dias, se activara con el primer uso. Se desconto 120.00 de su cuenta principal. Saldo actual  490.00	main_balance=490.0 CUP
+Cubacel	Usted ha transferido 360 CUP al numero 00000000. Saldo principal 125.0 CUP, linea activa hasta 2026-06-16, vence 2026-12-13	main_balance=125.0 CUP|line_active_until=2026-06-16|account_due_date=2026-12-13
+Cubacel	Transferencia de saldo fallida.Codigo PIN incorrecto	-
+Cubacel	Transferencia de saldo fallida.Codigo PIN incorrecto	-
+Cubacel	Transferencia de saldo fallida. Ud tiene solo 110.0 CUP.	main_balance=110.0 CUP
+Cubacel	Su clave ha sido modificada	-
+Cubacel	Usted ha transferido 100 CUP al numero 00000000. Saldo principal 5.0 CUP, linea activa hasta 2026-06-16, vence 2026-12-13	main_balance=5.0 CUP|line_active_until=2026-06-16|account_due_date=2026-12-13
+Cubacel	ALERTA. Ha consumido la mayoria de su plan de Datos. Para una nueva compra marque *133#	-
+Cubacel	ALERTA. Su plan de Datos vence el 25-08-25. Para una nueva compra marque *133#	data_expiry_sms=2025-08-25
+Cubacel	Usted alcanzo el monto de recarga permitido en 30 dias (360 CUP), puede recargar posterior al dia  22-09-25	national_recharge_limit_amount=360.0 CUP|national_recharge_limit_reached=1.0|national_recharge_limit_available_from=2025-09-22
+Cubacel	Usted ha transferido 360 CUP al numero 00000000. Saldo principal 0.0 CUP, linea activa hasta 2026-07-19, vence 2027-01-15	main_balance=0.0 CUP|line_active_until=2026-07-19|account_due_date=2027-01-15
+Cubacel	Usted puede seguir comunicado. Solicite el servicio Adelanta Saldo, marque *234#.	-
+Cubacel	Usted puede seguir comunicado. Solicite el servicio Adelanta Saldo, marque *234#.	-
+Cubacel	Usted alcanzo el monto de recarga permitido en 30 dias (360 CUP), puede recargar posterior al dia  12-11-25	national_recharge_limit_amount=360.0 CUP|national_recharge_limit_reached=1.0|national_recharge_limit_available_from=2025-11-12
+Cubacel	Usted ha transferido 340 CUP al numero 00000000. Saldo principal 15.0 CUP, linea activa hasta 2026-09-08, vence 2027-03-07	main_balance=15.0 CUP|line_active_until=2026-09-08|account_due_date=2027-03-07
+Cubacel	Usted ha transferido 360 CUP al numero 00000000. Saldo principal 9.0 CUP, linea activa hasta 2026-10-10, vence 2027-04-08	main_balance=9.0 CUP|line_active_until=2026-10-10|account_due_date=2027-04-08
+Cubacel	Usted ha transferido 350 CUP al numero 00000000. Saldo principal 9.05 CUP, linea activa hasta 2026-11-25, vence 2027-05-24	main_balance=9.05 CUP|line_active_until=2026-11-25|account_due_date=2027-05-24

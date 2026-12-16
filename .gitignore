@@ -6,6 +6,7 @@ local.properties
 *.iml
 .kotlin/
 captures/
+.ignore/
 
 keys/release.jks
 keys/release.properties

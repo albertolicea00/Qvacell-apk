@@ -76,16 +76,18 @@ class DashboardDataRepository(
     /** [messageTimestamp] MUST be the SMS's own timestamp (e.g. Telephony.Sms.DATE), never
      *  wall-clock "now" — a historical backfill import would otherwise collapse all history onto
      *  the import date, and freshness/reconciliation comparisons would be wrong. */
-    suspend fun recordSmsBody(sender: String, rawBody: String, messageTimestamp: Long) {
-        SmsParsers.all().forEach { parser ->
-            if (parser.matches(rawBody, sender)) {
-                val signalId = "sms:${parser.smsSignalId}"
-                upsertAnchorSeen(signalId, "SMS", rawBody, messageTimestamp)
-                val result = parser.parse(rawBody)
-                if (result is ParseResult.Success) {
-                    result.value.forEach { valueDao.insert(it.toSnapshot(signalId, SourceKind.SMS_REAL, messageTimestamp)) }
-                    upsertAnchorParsed(signalId, "SMS", rawBody, messageTimestamp)
-                }
+    suspend fun recordSmsBody(sender: String, rawBody: String, messageTimestamp: Long, subscriptionId: Int) {
+        if (subscriptionId < 0 || messageTimestamp <= 0) return
+        val values = SmsParsers.parse(sender, rawBody)
+        val first = values.firstOrNull() ?: return
+        val signal = "sim:$subscriptionId:sms:${first.fieldType}"
+        database.withTransaction {
+            if (valueDao.hasReading(signal, messageTimestamp)) return@withTransaction
+            values.forEach { valueDao.insert(it.toSnapshot(signal, SourceKind.SMS_REAL, messageTimestamp)) }
+            if ((anchorDao.get(signal)?.lastSeenAt ?: 0) < messageTimestamp) {
+                // Keep the sender only. Transfer notices can contain other people's phone numbers.
+                upsertAnchorSeen(signal, "SMS", sender, messageTimestamp)
+                upsertAnchorParsed(signal, "SMS", sender, messageTimestamp)
             }
         }
     }

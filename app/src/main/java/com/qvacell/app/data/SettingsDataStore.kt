@@ -27,10 +27,8 @@ class SettingsDataStore(private val context: Context) {
     private val quickPurchaseNoConfirmKey = booleanPreferencesKey("quick_purchase_no_confirm_default")
     private val showNetworkStatusKey = booleanPreferencesKey("show_network_status")
     private val contactCallModeKey = stringPreferencesKey("contact_call_mode")
-    private val ussdCaptureEnabledKey = booleanPreferencesKey("ussd_capture_enabled")
     private val smsCaptureEnabledKey = booleanPreferencesKey("sms_capture_enabled")
-    private val smsHistoryEnabledKey = booleanPreferencesKey("sms_history_enabled")
-    private val hasRunSmsBackfillKey = booleanPreferencesKey("has_run_sms_backfill")
+    private val smsHistoryEnabledKey = booleanPreferencesKey("sms_history_enabled_v2")
     private val hasCompletedOnboardingKey = booleanPreferencesKey("has_completed_onboarding")
     private val quickActionsStyleKey = stringPreferencesKey("quick_actions_style")
     private val cardTapModeKey = stringPreferencesKey("card_tap_mode")
@@ -71,22 +69,10 @@ class SettingsDataStore(private val context: Context) {
     // "dialer" (default) or "direct" for *99 and hidden-number calls from Contacts.
     val contactCallMode = context.dataStore.data.map { it[contactCallModeKey] ?: "dialer" }
 
-    // "Consulta automática de saldo (experimental)" — silent TelephonyManager.sendUssdRequest
-    // capture instead of the plain system-dialer flow. Off by default: ETECSA's gateway
-    // reliability through this API is unverified. Full flavor only (see BuildConfig.DASHBOARD_CAPTURE_ENABLED).
-    val ussdCaptureEnabled = context.dataStore.data.map { it[ussdCaptureEnabledKey] ?: false }
-
-    // New ETECSA SMS capture and call-log estimation. Off by default.
+    // New ETECSA SMS capture. Off by default.
     val smsCaptureEnabled = context.dataStore.data.map { it[smsCaptureEnabledKey] ?: false }
 
-    // Separate consent for importing existing SMS. Previous users who completed the one-time
-    // import keep the history switch on when this preference is introduced.
-    val smsHistoryEnabled = context.dataStore.data.map {
-        it[smsHistoryEnabledKey] ?: (it[hasRunSmsBackfillKey] ?: false)
-    }
-
-    // The historical SMS scan runs once per install after READ_SMS is granted.
-    val hasRunSmsBackfill = context.dataStore.data.map { it[hasRunSmsBackfillKey] ?: false }
+    val smsHistoryEnabled = context.dataStore.data.map { it[smsHistoryEnabledKey] ?: false }
 
     val hasCompletedOnboarding = context.dataStore.data.map { it[hasCompletedOnboardingKey] ?: false }
 
@@ -159,20 +145,12 @@ class SettingsDataStore(private val context: Context) {
         context.dataStore.edit { it[contactCallModeKey] = mode }
     }
 
-    suspend fun setUssdCaptureEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[ussdCaptureEnabledKey] = enabled }
-    }
-
     suspend fun setSmsCaptureEnabled(enabled: Boolean) {
         context.dataStore.edit { it[smsCaptureEnabledKey] = enabled }
     }
 
     suspend fun setSmsHistoryEnabled(enabled: Boolean) {
         context.dataStore.edit { it[smsHistoryEnabledKey] = enabled }
-    }
-
-    suspend fun setHasRunSmsBackfill(enabled: Boolean) {
-        context.dataStore.edit { it[hasRunSmsBackfillKey] = enabled }
     }
 
     suspend fun setHasCompletedOnboarding(completed: Boolean) {

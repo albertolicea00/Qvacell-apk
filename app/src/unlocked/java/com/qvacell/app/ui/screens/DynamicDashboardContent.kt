@@ -51,6 +51,7 @@ import com.qvacell.app.data.CatalogRepository
 import com.qvacell.app.R
 import com.qvacell.app.data.FieldTypes
 import com.qvacell.app.model.DashboardValueSnapshot
+import com.qvacell.app.model.UssdCode
 import com.qvacell.app.service.DashboardDataRepository
 import com.qvacell.app.service.DashboardRefreshService
 import com.qvacell.app.service.SimUtils
@@ -62,7 +63,6 @@ import java.util.Date
 import java.util.Locale
 import com.qvacell.app.ui.components.LocalStaleDaysThreshold
 import com.qvacell.app.ui.components.formatSpanishDate
-import com.qvacell.app.ui.components.hasCellularService
 import com.qvacell.app.ui.components.rememberCubacelStatus
 import com.qvacell.app.data.SettingsDataStore
 import androidx.compose.runtime.CompositionLocalProvider
@@ -85,12 +85,10 @@ import androidx.compose.ui.res.stringResource
 fun DynamicDashboardContent(
     repository: CatalogRepository,
     dashboardRepository: DashboardDataRepository,
-    ussdCaptureEnabled: Boolean,
     cardTapMode: String
 ) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
-    val catalogRepository = remember { repository }
     val settings = remember { SettingsDataStore(context) }
     val simPreferences by settings.simSelectorPreferences.collectAsStateWithLifecycle(initialValue = null)
     if (simPreferences == null) {
@@ -128,34 +126,29 @@ fun DynamicDashboardContent(
         return
     }
 
-    var pendingAction by remember { mutableStateOf<Triple<String, String, () -> Unit>?>(null) }
+    var pendingQuery by remember(line) { mutableStateOf<UssdCode?>(null) }
 
     val staleDays by settings.staleDaysThreshold.collectAsStateWithLifecycle(initialValue = 14)
     val loadingStyle by settings.dashboardLoadingStyle.collectAsStateWithLifecycle(initialValue = "sweep")
 
-    var hasSignal by remember { mutableStateOf(hasCellularService(context)) }
     var now by remember { mutableStateOf(Instant.now()) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         now = Instant.now()
     }
     LaunchedEffect(Unit) {
         while (true) {
-            hasSignal = hasCellularService(context)
             now = Instant.now()
             delay(5000)
         }
     }
 
     fun requestQuery(codeId: String) {
-        if (!hasSignal || cubacelStatus.blocksDashboardRefresh || line.needsSelection) return
-        val code = catalogRepository.findCodeById(codeId) ?: return
-        val needsConfirm = cardTapMode == "tap_confirm" || cardTapMode == "long_confirm"
-        if (needsConfirm) {
-            pendingAction = Triple(code.title.value, code.details.value) {
-                DashboardRefreshService.refreshCode(context, code, dashboardRepository)
-            }
+        if (isRefreshing || currentCodeId != null) return
+        val code = repository.findCodeById(codeId) ?: return
+        if (cardTapMode == "tap_confirm" || cardTapMode == "long_confirm") {
+            pendingQuery = code
         } else {
-            DashboardRefreshService.refreshCode(context, code, dashboardRepository)
+            DashboardRefreshService.refreshCode(context, code, line, dashboardRepository)
         }
     }
 
@@ -168,12 +161,12 @@ fun DynamicDashboardContent(
     ) {
     PullToRefreshBox(
         isRefreshing = isRefreshing,
-        onRefresh = { if (hasSignal && !cubacelStatus.blocksDashboardRefresh) DashboardRefreshService.refresh(context, catalogRepository, dashboardRepository) },
+        onRefresh = { DashboardRefreshService.refresh(context, repository, dashboardRepository) },
         modifier = Modifier.fillMaxSize(),
         state = pullState,
         indicator = {}
     ) {
-        val activePull = pullState.distanceFraction > 0f && !isRefreshing && hasSignal && !cubacelStatus.blocksDashboardRefresh
+        val activePull = pullState.distanceFraction > 0f && !isRefreshing
         val pullOffset = if (activePull) (pullState.distanceFraction * 60).coerceAtMost(60f) else 0f
 
         Box(modifier = Modifier.fillMaxSize()) {
@@ -287,10 +280,12 @@ fun DynamicDashboardContent(
                 val smsExpiry = sms.expiryFrom(values[FieldTypes.SMS_DAYS_REMAINING], zone)
                 val voiceExpired = voiceExpiry.hasExpiredBy(today)
                 val smsExpired = smsExpiry.hasExpiredBy(today)
-                val voiceCheckedAt = voice?.capturedAt
-                    ?: listOfNotNull(values[FieldTypes.VOICE_PLAN_ACTIVE]?.capturedAt, mainCheckedAt).maxOrNull()
-                val smsCheckedAt = sms?.capturedAt
-                    ?: listOfNotNull(values[FieldTypes.SMS_PLAN_ACTIVE]?.capturedAt, mainCheckedAt).maxOrNull()
+                val voiceCheckedAt = listOfNotNull(
+                    voice?.capturedAt, values[FieldTypes.VOICE_PLAN_ACTIVE]?.capturedAt, mainCheckedAt
+                ).maxOrNull()
+                val smsCheckedAt = listOfNotNull(
+                    sms?.capturedAt, values[FieldTypes.SMS_PLAN_ACTIVE]?.capturedAt, mainCheckedAt
+                ).maxOrNull()
                 VoiceSmsRow(
                     voiceDaysRemaining = voiceExpiry.daysLeft(today)?.let { "${it}d" } ?: "--",
                     voiceDuration = voice.takeUnless { voiceExpired }?.textValue ?: "--",
@@ -311,13 +306,26 @@ fun DynamicDashboardContent(
                 val data = values[FieldTypes.DATA_DATOS_MB]
                 val daily = values[FieldTypes.DATA_DIARIA_MB]
                 val todus = values[FieldTypes.DATA_TODUS_MB]
-                val dataExpiry = data.expiryFrom(values[FieldTypes.DATA_DATOS_DAYS], zone)
+                val smsExpiryNotice = values[FieldTypes.DATA_EXPIRY_SMS]?.takeIf {
+                    it.capturedAt >= maxOf(data?.capturedAt ?: 0L, values[FieldTypes.DATA_DATOS_DAYS]?.capturedAt ?: 0L,
+                        values[FieldTypes.DATA_DATOS_ACTIVE]?.capturedAt ?: 0L, mainCheckedAt ?: 0L)
+                }
+                val dataExpiry = smsExpiryNotice.recordedBonusExpiry()
+                    ?: data.expiryFrom(values[FieldTypes.DATA_DATOS_DAYS], zone)
                 val todusExpiry = todus.expiryFrom(values[FieldTypes.DATA_TODUS_DAYS], zone)
                 val dailyExpiry = daily.dailyExpiry()
                 val dataExpired = dataExpiry.hasExpiredBy(today)
                 val todusExpired = todusExpiry.hasExpiredBy(today)
                 val dailyExpired = dailyExpiry.hasExpiredBy(now)
-                val dataCheckedAt = listOfNotNull(values[FieldTypes.DATA_TARIFF_ACTIVE]?.capturedAt, mainCheckedAt).maxOrNull()
+                val dataCheckedAt = listOfNotNull(
+                    values[FieldTypes.DATA_TARIFF_ACTIVE]?.capturedAt,
+                    values[FieldTypes.DATA_PLAN_ACTIVE]?.capturedAt,
+                    data?.capturedAt,
+                    smsExpiryNotice?.capturedAt,
+                    daily?.capturedAt,
+                    todus?.capturedAt,
+                    mainCheckedAt
+                ).maxOrNull()
                 LoadingCardBorder(isLoading = currentCodeId == "data-plan") {
                     DataUsageCard(
                         daysRemaining = dataExpiry.daysLeft(today)?.let { "$it días restantes" } ?: "--",
@@ -364,24 +372,24 @@ fun DynamicDashboardContent(
     }
     }
 
-    pendingAction?.let { (title, details, action) ->
+    pendingQuery?.let { code ->
         AlertDialog(
-            onDismissRequest = { pendingAction = null },
-            title = { Text(title) },
-            text = { Text(details) },
+            onDismissRequest = { pendingQuery = null },
+            title = { Text(code.title.value) },
+            text = { Text(code.details.value) },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        pendingAction = null
-                        action()
+                        pendingQuery = null
+                        DashboardRefreshService.refreshCode(context, code, line, dashboardRepository)
                     }
                 ) {
-                    Text("Aceptar")
+                    Text(stringResource(R.string.action_accept))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingAction = null }) {
-                    Text("Cancelar")
+                TextButton(onClick = { pendingQuery = null }) {
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )

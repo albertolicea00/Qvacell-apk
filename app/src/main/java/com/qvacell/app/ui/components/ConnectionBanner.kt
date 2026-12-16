@@ -115,11 +115,12 @@ fun ConnectionBanner() {
     }
 }
 
-fun hasCellularService(context: Context): Boolean {
+fun hasCellularService(context: Context, subscriptionId: Int? = null): Boolean {
     val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
     val hasPermission = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) ==
         PackageManager.PERMISSION_GRANTED
-    return readCellularSignalStatus(context, tm, hasPermission).hasService
+    val selectedManager = if (subscriptionId == null) tm else tm?.createForSubscriptionId(subscriptionId)
+    return readCellularSignalStatus(context, selectedManager, hasPermission).hasService
 }
 
 private fun readCellularSignalStatus(

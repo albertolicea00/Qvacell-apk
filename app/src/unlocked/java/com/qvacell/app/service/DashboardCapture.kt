@@ -2,12 +2,15 @@ package com.qvacell.app.service
 
 import android.content.Context
 import android.provider.Telephony
-import com.qvacell.app.model.UssdCode
+import android.util.Log
+import com.qvacell.app.R
 import com.qvacell.app.data.SettingsDataStore
+import com.qvacell.app.model.UssdCode
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -18,57 +21,82 @@ import kotlinx.coroutines.withContext
  */
 object DashboardCapture {
 
-    /** Captures a manual query when enabled; a failed capture never sends the code again. */
-    fun captureOrDial(
+    /** Shows the carrier reply for manual inquiries and stores readings supported by the dashboard. */
+    fun runInquiry(
         context: Context,
         code: UssdCode,
         repository: DashboardDataRepository,
-        captureEnabled: Boolean
+        onResult: (String) -> Unit
     ) {
-        if (captureEnabled && DialService.hasCallPermission(context)) {
-            if (DashboardRefreshService.currentCodeId.value != null || DashboardRefreshService.isRefreshing.value) return
-            DashboardRefreshService.setCurrentCode(code.id)
-            CoroutineScope(Dispatchers.IO).launch {
-                val settings = SettingsDataStore(context)
-                val line = SimUtils.resolveDashboardLine(
-                    context, settings.selectedSimSlot.first(), settings.simAppearances.first()
-                )
-                if (line.needsSelection ||
-                    (code.id in setOf("main-balance", "corp-balance") && code.id != line.balanceCodeId)
-                ) {
-                    DashboardRefreshService.setCurrentCode(null)
-                    return@launch
+        if (DashboardRefreshService.currentCodeId.value != null || DashboardRefreshService.isRefreshing.value) {
+            onResult(context.getString(R.string.inquiry_in_progress))
+            return
+        }
+        val appContext = context.applicationContext
+        DashboardRefreshService.setCurrentCode(code.id)
+        CoroutineScope(Dispatchers.Main).launch {
+            val reply = try {
+                withContext(Dispatchers.IO) {
+                    captureInquiry(appContext, code, repository)
                 }
-                UssdCaptureService.requestUssd(context, code, line.subscriptionId) { result ->
-                    when (result) {
-                        is UssdCaptureResult.Success -> CoroutineScope(Dispatchers.IO).launch {
-                            repository.recordUssdParse(code.id, result.response, subscriptionId = line.subscriptionId)
-                            DashboardRefreshService.setCurrentCode(null)
-                        }
-                        is UssdCaptureResult.Failure -> {
-                            DashboardRefreshService.setCurrentCode(null)
-                        }
-                    }
-                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("DashboardCapture", "Manual USSD query failed", e)
+                appContext.getString(R.string.dashboard_refresh_ussd_failed)
+            } finally {
+                DashboardRefreshService.setCurrentCode(null)
             }
-        } else {
-            DialService.dialDirect(context, code.resolvedCode())
+            onResult(reply)
         }
     }
 
-    fun scheduleEstimationIfEnabled(context: Context, enabled: Boolean) {
-        if (enabled) EstimationScheduler(context).schedule() else EstimationScheduler(context).cancel()
+    private suspend fun captureInquiry(
+        context: Context,
+        code: UssdCode,
+        repository: DashboardDataRepository
+    ): String {
+        val preferences = SettingsDataStore(context).simSelectorPreferences.first()
+            ?: return context.getString(R.string.dashboard_choose_sim)
+        val line = SimUtils.resolveDashboardLine(context, preferences.selectedSlot, preferences.appearances)
+        if (line.needsSelection) return context.getString(R.string.dashboard_choose_sim)
+
+        return when (val result = UssdCaptureService.requestUssd(context, code, line.subscriptionId)) {
+            is UssdCaptureResult.Success -> {
+                val response = result.response.trim()
+                if (response.isBlank()) return context.getString(R.string.dashboard_refresh_ussd_failed)
+
+                // Manual balance inquiries can target either line type. Keep readings from the
+                // other balance code out of the active dashboard.
+                val otherBalance = code.id in setOf("main-balance", "corp-balance") && code.id != line.balanceCodeId
+                if (!otherBalance && !MmiErrorClassifier.isMmiErrorResponse(response)) {
+                    try {
+                        repository.recordUssdParse(code.id, response, subscriptionId = line.subscriptionId)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.e("DashboardCapture", "Could not save the manual USSD reply", e)
+                    }
+                }
+                response
+            }
+            is UssdCaptureResult.Failure -> context.getString(
+                if (result.reason == "timeout") R.string.dashboard_refresh_ussd_timeout
+                else R.string.dashboard_refresh_ussd_failed
+            )
+        }
     }
 
-    /** One-time historical SMS scan, independent of live incoming-SMS capture. */
+
+    /** Historical SMS scan, independent of live incoming-SMS capture. */
     suspend fun triggerSmsBackfill(context: Context, repository: DashboardDataRepository): Boolean =
         withContext(Dispatchers.IO) {
             try {
                 val cursor = context.contentResolver.query(
                     Telephony.Sms.Inbox.CONTENT_URI,
-                    arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE),
-                    null,
-                    null,
+                    arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.SUBSCRIPTION_ID, Telephony.Sms.DATE_SENT),
+                    "address COLLATE NOCASE IN (?, ?)",
+                    arrayOf("ETECSA", "Cubacel"),
                     "${Telephony.Sms.DATE} ASC"
                 ) ?: return@withContext false
                 cursor.use {
@@ -79,13 +107,14 @@ object DashboardCapture {
                         val sender = it.getString(addressIdx) ?: continue
                         val body = it.getString(bodyIdx) ?: continue
                         val date = it.getLong(dateIdx)
-                        if (EtecsaSmsFilter.isEtecsaMessage(sender, body)) {
-                            repository.recordSmsBody(sender, body, date)
-                        }
+                        val sub = it.getColumnIndexOrThrow(Telephony.Sms.SUBSCRIPTION_ID)
+                        if (it.isNull(sub)) continue
+                        val sent = it.getLong(it.getColumnIndexOrThrow(Telephony.Sms.DATE_SENT))
+                        repository.recordSmsBody(sender, body, sent.takeIf { time -> time > 0 } ?: date, it.getInt(sub))
                     }
                 }
                 true
-            } catch (_: SecurityException) {
+            } catch (_: RuntimeException) {
                 false
             }
         }

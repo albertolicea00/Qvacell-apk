@@ -18,11 +18,9 @@ This document covers only the parsing rules themselves.
 - `Unrecognized` → real parser, text didn't match any known pattern.
 - `Unresolved` → stub, rules not yet implemented.
 
-### SMS (`SmsBodyParser`)
+### SMS
 
-- One parser per signal id (see `SmsParsers.KNOWN_SIGNAL_IDS`).
-- `matches(rawSmsBody, sender)` → true if this parser handles it.
-- `parse(rawSmsBody)` → same `ParseResult` contract.
+`SmsParsers.parse(sender, body)` returns confirmed values or an empty list.
 
 ### Common patterns
 
@@ -407,20 +405,6 @@ Data amounts are kept in MB; `GB` is accepted and converted using 1024 MB per GB
 
 ## SMS Parsers
 
-Parser formatting policy: labels are case-insensitive; the shared normalizer removes diacritics and converts unusual Unicode spaces while retaining line breaks, decimal punctuation, and dates. Parsers accept optional periods/colons around labels where that punctuation is presentation-only, and tolerate spaces around duration colons. Amount syntax, units, and date shapes stay constrained to avoid turning unrelated responses into valid dashboard values.
-
-### `etecsa-balance-alert`
-
-**Stub** — awaiting real SMS sender/body samples.
-
----
-
-### `etecsa-deduction-notice`
-
-**Stub** — awaiting real SMS sender/body samples.
-
----
-
-### `etecsa-limit-date`
-
-**Stub** — awaiting real SMS sender/body samples.
+ETECSA and Cubacel messages provide explicit current balances, line dates and recharge limits.
+Plan purchases pending activation do not establish remaining quota. Each import uses the
+original timestamp and subscription. Only structured values and sender labels are retained.

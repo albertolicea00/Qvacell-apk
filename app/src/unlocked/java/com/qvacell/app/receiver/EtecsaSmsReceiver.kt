@@ -1,16 +1,11 @@
 package com.qvacell.app.receiver
 
-import android.Manifest
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.provider.Telephony
-import androidx.core.content.ContextCompat
 import com.qvacell.app.data.SettingsDataStore
 import com.qvacell.app.service.DashboardDataRepository
-import com.qvacell.app.service.EstimationEngine
-import com.qvacell.app.service.EtecsaSmsFilter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -26,17 +21,14 @@ class EtecsaSmsReceiver : BroadcastReceiver() {
             try {
                 if (!SettingsDataStore(context).smsCaptureEnabled.first()) return@launch
                 val messages = Telephony.Sms.Intents.getMessagesFromIntent(intent)
-                val repository = DashboardDataRepository(context)
-                messages.forEach { message ->
-                    val sender = message.originatingAddress ?: return@forEach
-                    val body = message.messageBody ?: return@forEach
-                    if (EtecsaSmsFilter.isEtecsaMessage(sender, body)) {
-                        repository.recordSmsBody(sender, body, message.timestampMillis)
-                    }
-                }
-                if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALL_LOG) ==
-                    PackageManager.PERMISSION_GRANTED
-                ) EstimationEngine.computeAndRecordEstimate(context, repository)
+                val first = messages.firstOrNull() ?: return@launch
+                val sender = first.originatingAddress ?: return@launch
+                if (messages.any { it.originatingAddress != sender || it.messageBody == null }) return@launch
+                val sub = intent.getIntExtra("android.telephony.extra.SUBSCRIPTION_INDEX",
+                    intent.getIntExtra("subscription", -1))
+                DashboardDataRepository(context).recordSmsBody(
+                    sender, messages.joinToString("") { it.messageBody.orEmpty() }, first.timestampMillis, sub
+                )
             } finally {
                 pendingResult.finish()
             }
