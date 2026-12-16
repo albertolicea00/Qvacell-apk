@@ -56,13 +56,10 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
 
     val cardTapMode by settings.cardTapMode.collectAsStateWithLifecycle(initialValue = "tap_confirm")
     val loadingStyle by settings.dashboardLoadingStyle.collectAsStateWithLifecycle(initialValue = "sweep")
-    val smsCaptureEnabled by settings.smsCaptureEnabled.collectAsStateWithLifecycle(initialValue = false)
-    val smsHistoryEnabled by settings.smsHistoryEnabled.collectAsStateWithLifecycle(initialValue = false)
-    val hasRunSmsBackfill by settings.hasRunSmsBackfill.collectAsStateWithLifecycle(initialValue = false)
+    val usageEnabled by settings.usageEnabled.collectAsStateWithLifecycle(initialValue = false)
 
     var showCardTapModeSheet by remember { mutableStateOf(false) }
     var showLoadingStyleSheet by remember { mutableStateOf(false) }
-    var historyImporting by remember { mutableStateOf(false) }
     var showClearDashboardDataDialog by remember { mutableStateOf(false) }
     var showFinalClearDashboardDataDialog by remember { mutableStateOf(false) }
 
@@ -75,37 +72,8 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
         else -> stringResource(R.string.dashboard_setting_tap_confirm)
     }
 
-    val newSmsPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { _ ->
-        val smsGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECEIVE_SMS) ==
-            PackageManager.PERMISSION_GRANTED
-        scope.launch { settings.setSmsCaptureEnabled(smsGranted) }
-    }
-
-    fun enableSmsHistory() {
-        if (historyImporting) return
-        historyImporting = true
-        scope.launch {
-            try {
-                if (hasRunSmsBackfill) {
-                    settings.setSmsHistoryEnabled(true)
-                } else if (DashboardCapture.triggerSmsBackfill(context, dashboardRepository)) {
-                    settings.setHasRunSmsBackfill(true)
-                    settings.setSmsHistoryEnabled(true)
-                } else {
-                    Toast.makeText(context, context.getString(R.string.dashboard_setting_sms_history_error), Toast.LENGTH_SHORT).show()
-                }
-            } finally {
-                historyImporting = false
-            }
-        }
-    }
-
-    val smsHistoryPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) enableSmsHistory()
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        scope.launch { settings.setUsageEnabled(granted) }
     }
 
     Scaffold(
@@ -144,43 +112,14 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
 
             OptionsSection(header = stringResource(R.string.dashboard_setting_capture)) {
                 OptionsRow(
-                    headline = stringResource(R.string.dashboard_setting_new_sms),
-                    supporting = stringResource(R.string.dashboard_setting_new_sms_desc),
+                    headline = stringResource(R.string.usage_experiment),
+                    supporting = stringResource(R.string.usage_description),
                     trailingContent = {
                         Switch(
-                            checked = smsCaptureEnabled,
-                            onCheckedChange = { checked ->
-                                if (checked) {
-                                    newSmsPermissionLauncher.launch(
-                                        arrayOf(
-                                            Manifest.permission.RECEIVE_SMS
-                                        )
-                                    )
-                                } else {
-                                    scope.launch { settings.setSmsCaptureEnabled(false) }
-                                }
-                            }
-                        )
-                    }
-                )
-                OptionsDivider()
-                OptionsRow(
-                    headline = stringResource(R.string.dashboard_setting_sms_history),
-                    supporting = if (historyImporting) stringResource(R.string.dashboard_setting_importing) else
-                        stringResource(R.string.dashboard_setting_sms_history_desc),
-                    trailingContent = {
-                        Switch(
-                            checked = smsHistoryEnabled,
-                            enabled = !historyImporting,
-                            onCheckedChange = { checked ->
-                                if (checked) {
-                                    if (hasRunSmsBackfill || ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS) ==
-                                        PackageManager.PERMISSION_GRANTED
-                                    ) enableSmsHistory()
-                                    else smsHistoryPermissionLauncher.launch(Manifest.permission.READ_SMS)
-                                } else {
-                                    scope.launch { settings.setSmsHistoryEnabled(false) }
-                                }
+                            checked = usageEnabled,
+                            onCheckedChange = { enabled ->
+                                if (enabled) permission.launch(Manifest.permission.READ_CALL_LOG)
+                                else scope.launch { settings.setUsageEnabled(false) }
                             }
                         )
                     }
