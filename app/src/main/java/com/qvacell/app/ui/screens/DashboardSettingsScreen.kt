@@ -58,7 +58,6 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
     val loadingStyle by settings.dashboardLoadingStyle.collectAsStateWithLifecycle(initialValue = "sweep")
     val smsCaptureEnabled by settings.smsCaptureEnabled.collectAsStateWithLifecycle(initialValue = false)
     val smsHistoryEnabled by settings.smsHistoryEnabled.collectAsStateWithLifecycle(initialValue = false)
-    val hasRunSmsBackfill by settings.hasRunSmsBackfill.collectAsStateWithLifecycle(initialValue = false)
 
     var showCardTapModeSheet by remember { mutableStateOf(false) }
     var showLoadingStyleSheet by remember { mutableStateOf(false) }
@@ -88,10 +87,7 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
         historyImporting = true
         scope.launch {
             try {
-                if (hasRunSmsBackfill) {
-                    settings.setSmsHistoryEnabled(true)
-                } else if (DashboardCapture.triggerSmsBackfill(context, dashboardRepository)) {
-                    settings.setHasRunSmsBackfill(true)
+                if (DashboardCapture.triggerSmsBackfill(context, dashboardRepository)) {
                     settings.setSmsHistoryEnabled(true)
                 } else {
                     Toast.makeText(context, context.getString(R.string.dashboard_setting_sms_history_error), Toast.LENGTH_SHORT).show()
@@ -174,7 +170,7 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
                             enabled = !historyImporting,
                             onCheckedChange = { checked ->
                                 if (checked) {
-                                    if (hasRunSmsBackfill || ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS) ==
+                                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS) ==
                                         PackageManager.PERMISSION_GRANTED
                                     ) enableSmsHistory()
                                     else smsHistoryPermissionLauncher.launch(Manifest.permission.READ_SMS)

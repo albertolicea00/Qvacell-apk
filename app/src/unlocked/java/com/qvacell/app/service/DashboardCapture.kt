@@ -88,15 +88,15 @@ object DashboardCapture {
     }
 
 
-    /** One-time historical SMS scan, independent of live incoming-SMS capture. */
+    /** Historical SMS scan, independent of live incoming-SMS capture. */
     suspend fun triggerSmsBackfill(context: Context, repository: DashboardDataRepository): Boolean =
         withContext(Dispatchers.IO) {
             try {
                 val cursor = context.contentResolver.query(
                     Telephony.Sms.Inbox.CONTENT_URI,
-                    arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE),
-                    null,
-                    null,
+                    arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.SUBSCRIPTION_ID, Telephony.Sms.DATE_SENT),
+                    "address COLLATE NOCASE IN (?, ?)",
+                    arrayOf("ETECSA", "Cubacel"),
                     "${Telephony.Sms.DATE} ASC"
                 ) ?: return@withContext false
                 cursor.use {
@@ -107,13 +107,14 @@ object DashboardCapture {
                         val sender = it.getString(addressIdx) ?: continue
                         val body = it.getString(bodyIdx) ?: continue
                         val date = it.getLong(dateIdx)
-                        if (EtecsaSmsFilter.isEtecsaMessage(sender, body)) {
-                            repository.recordSmsBody(sender, body, date)
-                        }
+                        val sub = it.getColumnIndexOrThrow(Telephony.Sms.SUBSCRIPTION_ID)
+                        if (it.isNull(sub)) continue
+                        val sent = it.getLong(it.getColumnIndexOrThrow(Telephony.Sms.DATE_SENT))
+                        repository.recordSmsBody(sender, body, sent.takeIf { time -> time > 0 } ?: date, it.getInt(sub))
                     }
                 }
                 true
-            } catch (_: SecurityException) {
+            } catch (_: RuntimeException) {
                 false
             }
         }

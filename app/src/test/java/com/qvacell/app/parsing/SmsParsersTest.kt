@@ -1,31 +1,24 @@
 package com.qvacell.app.parsing
 
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
+import com.qvacell.app.data.FieldTypes
+import org.junit.Assert.*
 import org.junit.Test
 
 class SmsParsersTest {
-
-    @Test
-    fun `stub matches always false pre-rules`() {
-        SmsParsers.all().forEach { parser ->
-            assertFalse(parser.matches("cualquier mensaje de saldo ETECSA", "12345"))
-        }
+    @Test fun purchasesOnlyConfirmBalance() {
+        val body = "Ha comprado un plan de 2GB +15MIN +20SMS valido por 35 dias. Saldo actual  490.00"
+        assertEquals(490.0, SmsParsers.parse("CUBACEL", body).single().numericValue)
+        assertTrue(SmsParsers.parse("12345", body).isEmpty())
+        assertTrue(SmsParsers.parse("ETECSA", "El codigo para cambiar su contraseña es 123").isEmpty())
+        assertTrue(SmsParsers.parse("Cubacel", "Promoción de 2GB en su saldo principal.").isEmpty())
     }
 
-    @Test
-    fun `stub never crashes on empty body or non-ETECSA sender`() {
-        SmsParsers.all().forEach { parser ->
-            assertFalse(parser.matches("", ""))
-            val result = parser.parse("")
-            assertTrue(result is ParseResult.Unresolved)
-        }
-    }
-
-    @Test
-    fun `registry has one parser per known signal id, no duplicates`() {
-        val ids = SmsParsers.all().map { it.smsSignalId }
-        assertTrue(ids.toSet().size == ids.size)
-        assertTrue(ids.containsAll(SmsParsers.KNOWN_SIGNAL_IDS))
+    @Test fun transferDatesAndLimit() {
+        val transfer = SmsParsers.parse("ETECSA", "Transferencia.Saldo principal 9.05 CUP, linea activa hasta 2026-11-25, vence 2027-05-24")
+        assertEquals(3, transfer.size)
+        assertEquals(9.05, transfer.first().numericValue)
+        val limit = SmsParsers.parse("Cubacel", "Usted alcanzó el monto de recarga permitido en 30 días (360 CUP), puede recargar posterior al día  29-01-26")
+        assertEquals(FieldTypes.NATIONAL_RECHARGE_LIMIT_AVAILABLE_FROM, limit.last().fieldType)
+        assertEquals(360.0, limit.first().numericValue)
     }
 }

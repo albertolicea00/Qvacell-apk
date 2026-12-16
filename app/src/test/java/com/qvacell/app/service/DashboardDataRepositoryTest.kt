@@ -211,13 +211,21 @@ class DashboardDataRepositoryTest {
 
     @Test
     fun `recordSmsBody uses the message's own timestamp, not wall-clock now`() = runTest {
-        // No SMS parser matches yet (stubs), so no value/anchor is recorded — this asserts the
-        // call completes without throwing and touches nothing when nothing matches.
-        repository.recordSmsBody("12345", "cualquier cuerpo de SMS", messageTimestamp = 123L)
+        repository.recordSmsBody("12345", "cualquier cuerpo de SMS", messageTimestamp = 123L, subscriptionId = 1)
 
         repository.observeCurrentValues().test {
             val values = awaitItem()
             assertEquals(0, values.size)
         }
+    }
+
+    @Test fun smsBackfillIsIdempotentAndScoped() = runTest {
+        repeat(2) {
+            repository.recordSmsBody("Cubacel", "Saldo actual 5.00 CUP", 300L, 1)
+            repository.recordSmsBody("ETECSA", "Saldo actual 12 CUP", 100L, 1)
+        }
+        assertEquals(2, db.dashboardValueSnapshotDao().getAll().size)
+        assertEquals(300L, repository.getCurrentValues(1)[FieldTypes.MAIN_BALANCE]?.capturedAt)
+        assertNull(repository.getCurrentValues(2)[FieldTypes.MAIN_BALANCE])
     }
 }

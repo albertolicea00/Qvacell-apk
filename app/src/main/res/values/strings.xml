@@ -642,7 +642,7 @@
     <string name="dashboard_setting_new_sms_desc">Experimental. Lee saldos y fechas de ETECSA y Cubacel.</string>
     <string name="dashboard_setting_sms_history">Leer historial de SMS</string>
     <string name="dashboard_setting_importing">Importando historial...</string>
-    <string name="dashboard_setting_sms_history_desc">Importa una vez los SMS anteriores de ETECSA para completar los datos del dashboard.</string>
+    <string name="dashboard_setting_sms_history_desc">Importa saldos y fechas de ETECSA y Cubacel al activar esta opción.</string>
     <string name="dashboard_setting_clear_data">Eliminar datos recolectados</string>
     <string name="dashboard_setting_clear_data_desc">Borra los valores y respuestas guardados localmente para todas las SIM.</string>
     <string name="dashboard_setting_clear_data_confirm_title">¿Eliminar los datos del dashboard?</string>
