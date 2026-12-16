@@ -34,9 +34,6 @@ class EtecsaSmsReceiver : BroadcastReceiver() {
                         repository.recordSmsBody(sender, body, message.timestampMillis)
                     }
                 }
-                if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALL_LOG) ==
-                    PackageManager.PERMISSION_GRANTED
-                ) EstimationEngine.computeAndRecordEstimate(context, repository)
             } finally {
                 pendingResult.finish()
             }
