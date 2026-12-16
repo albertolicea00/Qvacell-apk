@@ -96,6 +96,34 @@ class DashboardDataRepositoryTest {
     }
 
     @Test
+    fun `individual card replies update the open dashboard for the queried SIM`() = runTest {
+        val replies = listOf(
+            Triple("main-balance", "Saldo: 23.50 CUP", FieldTypes.MAIN_BALANCE),
+            Triple(
+                "national-recharge-limit",
+                "Ud puede recargar un monto de 360,00CUP en un plazo de 30 dias",
+                FieldTypes.NATIONAL_RECHARGE_LIMIT_AMOUNT
+            ),
+            Triple("data-plan", "Tarifa: No activa. Datos: 4.03 GB validos 21 dias.", FieldTypes.DATA_DATOS_MB),
+            Triple("voice-balance", "Usted dispone de 00:45:00 MIN NAC validos por 19 dias", FieldTypes.VOICE_MINUTES_REMAINING),
+            Triple("sms-balance", "Usted dispone de 57 SMS validos por 19 dias", FieldTypes.SMS_COUNT_REMAINING),
+            Triple("bonus-usd-plans", "Datos.cu: 287 MB vence 31-10-26.", FieldTypes.BONUS_DATOS_CU_MB)
+        )
+
+        repository.observeCurrentValues(41).test {
+            assertEquals(emptyMap<String, DashboardValueSnapshot>(), awaitItem())
+            replies.forEachIndexed { index, (codeId, response, fieldType) ->
+                val timestamp = 1000L + index
+                assertEquals(true, repository.recordUssdParse(codeId, response, timestamp, subscriptionId = 41))
+                val reading = awaitItem().getValue(fieldType)
+                assertEquals("sim:41:ussd:$codeId", reading.sourceSignalId)
+                assertEquals(timestamp, reading.capturedAt)
+            }
+            assertEquals(emptyMap<String, DashboardValueSnapshot>(), repository.getCurrentValues(42))
+        }
+    }
+
+    @Test
     fun `balance without packages clears previous allowances for that SIM and keeps their history`() = runTest {
         val withPackages = "Saldo: 30 CUP. Datos: 4 GB. Voz: 00:45:00. SMS: 57."
         repository.recordUssdParse("main-balance", withPackages, capturedAt = 1000L, subscriptionId = 41)

@@ -234,12 +234,12 @@ fun QvacellNavHost(startTabRoute: String = BottomTab.Home.route) {
             AppTelemetry.screen(context, currentRoute)
         }
     }
-    LaunchedEffect(showDynamicWarning) {
+    LaunchedEffect(showDynamicWarning, cubacelStatus.subscriptionId) {
         if (!showDynamicWarning) {
             hasSignal = true
         } else {
             while (true) {
-                hasSignal = hasCellularService(context)
+                hasSignal = hasCellularService(context, cubacelStatus.subscriptionId)
                 delay(5000)
             }
         }
@@ -278,8 +278,9 @@ fun QvacellNavHost(startTabRoute: String = BottomTab.Home.route) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(Icons.Filled.Warning, contentDescription = null, tint = warningColor, modifier = Modifier.size(16.dp))
-                            val warningMessage = cubacelStatus.warningRes?.let { stringResource(it) }
-                                ?: visibleRefreshFailure ?: stringResource(R.string.network_no_service_pause)
+                            val warningMessage = visibleRefreshFailure.takeIf { showDynamicWarning }
+                                ?: cubacelStatus.warningRes?.let { stringResource(it) }
+                                ?: stringResource(R.string.network_no_service_pause)
                             val lineTypeAction = visibleLineTypeSuggestion?.takeIf { cubacelStatus.isCubacel }?.let { suggestion ->
                                 stringResource(
                                     if (suggestion.isCorporate) R.string.dashboard_line_type_action_corporate
