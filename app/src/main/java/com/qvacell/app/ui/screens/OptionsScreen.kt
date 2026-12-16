@@ -169,13 +169,6 @@ fun OptionsScreen(onNavigate: (OptionsDestination) -> Unit) {
     // Persisted (not local @State) so it survives across launches.
     // 5 taps in 3 seconds on the version text toggles unlock / hide.
     val dbSearchUnlocked by settings.debugDatabaseSearchEnabled.collectAsStateWithLifecycle(initialValue = false)
-    val ussdCaptureEnabled by settings.ussdCaptureEnabled.collectAsStateWithLifecycle(initialValue = false)
-
-    val ussdCapturePermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        scope.launch { settings.setUssdCaptureEnabled(granted) }
-    }
 
     val selectedSimSlot by settings.selectedSimSlot.collectAsStateWithLifecycle(initialValue = -1)
     val simAppearances by settings.simAppearances.collectAsStateWithLifecycle(initialValue = emptyMap())

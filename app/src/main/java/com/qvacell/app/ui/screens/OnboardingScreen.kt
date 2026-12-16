@@ -182,7 +182,6 @@ fun OnboardingScreen(onComplete: () -> Unit, onSkipTour: (() -> Unit)? = null) {
         } else {
             scope.launch {
                 settings.setHasCompletedOnboarding(true)
-                if (ussdGranted) settings.setUssdCaptureEnabled(true)
                 onComplete()
             }
         }

@@ -527,6 +527,7 @@
 
     <!-- Dashboard Tiles -->
     <string name="dashboard_consultas">CONSULTAS</string>
+    <string name="inquiry_in_progress">Hay una consulta en curso.</string>
     <string name="dashboard_tile_balance">Saldo</string>
     <string name="dashboard_tile_limit">Límite</string>
     <string name="dashboard_tile_corp">Corp</string>
@@ -591,7 +592,7 @@
     <string name="dashboard_help_status_desc">“No consultado” significa que aún no hay una respuesta guardada; “sin paquete” significa que la consulta respondió pero no encontró uno activo. La fecha indica cuándo se obtuvo el dato. Los colores ayudan a distinguir la información reciente de la antigua.</string>
     <string name="dashboard_help_capture_title">Captura y permisos</string>
     <string name="dashboard_help_ussd_capture_title">Consultas desde Marcación Rápida</string>
-    <string name="dashboard_help_ussd_capture_desc">“Consulta automática de saldo” permite leer la respuesta USSD sin dejar abierto el marcador al usar Marcación Rápida; requiere permiso para realizar llamadas. Si está desactivada, esas acciones abren el marcador. Esta captura es independiente de la actualización del Dashboard Dinámico.</string>
+    <string name="dashboard_help_ussd_capture_desc">Las consultas de Inicio muestran la respuesta USSD y guardan los datos que reconoce el Dashboard Dinámico. Se requiere permiso para realizar llamadas.</string>
     <string name="dashboard_help_sms_capture_title">SMS e información estimada</string>
     <string name="dashboard_help_sms_capture_desc">“Detectar nuevos SMS” procesa mensajes de ETECSA que lleguen después de activarlo. “Leer historial de SMS” importa mensajes anteriores una sola vez y requiere acceso a SMS. Si también permites acceso al registro de llamadas, Qvacell puede estimar llamadas, minutos y SMS enviados; esas cifras son aproximadas. Ambas opciones de captura empiezan desactivadas.</string>
     <string name="dashboard_help_storage_title">Datos guardados</string>
@@ -637,8 +638,6 @@
     <string name="dashboard_setting_animated_border">Borde animado</string>
     <string name="dashboard_setting_capture">Captura de datos (experimental)</string>
     <string name="dashboard_setting_data_management">Datos guardados</string>
-    <string name="dashboard_setting_auto_balance">Consulta automática de saldo</string>
-    <string name="dashboard_setting_auto_balance_desc">Lee la respuesta USSD sin abrir el marcador, usando el mismo permiso de Compras.</string>
     <string name="dashboard_setting_new_sms">Detectar nuevos SMS</string>
     <string name="dashboard_setting_new_sms_desc">Lee los nuevos SMS de ETECSA. Si permites el registro de llamadas, también estima tu consumo.</string>
     <string name="dashboard_setting_sms_history">Leer historial de SMS</string>

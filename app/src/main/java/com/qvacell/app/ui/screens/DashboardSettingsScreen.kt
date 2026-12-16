@@ -43,7 +43,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qvacell.app.data.SettingsDataStore
 import com.qvacell.app.service.DashboardCapture
 import com.qvacell.app.service.DashboardDataRepository
-import com.qvacell.app.service.DialService
 import com.qvacell.app.ui.components.BackNavigationIcon
 import kotlinx.coroutines.launch
 
@@ -57,7 +56,6 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
 
     val cardTapMode by settings.cardTapMode.collectAsStateWithLifecycle(initialValue = "tap_confirm")
     val loadingStyle by settings.dashboardLoadingStyle.collectAsStateWithLifecycle(initialValue = "sweep")
-    val ussdCaptureEnabled by settings.ussdCaptureEnabled.collectAsStateWithLifecycle(initialValue = false)
     val smsCaptureEnabled by settings.smsCaptureEnabled.collectAsStateWithLifecycle(initialValue = false)
     val smsHistoryEnabled by settings.smsHistoryEnabled.collectAsStateWithLifecycle(initialValue = false)
     val hasRunSmsBackfill by settings.hasRunSmsBackfill.collectAsStateWithLifecycle(initialValue = false)
@@ -75,12 +73,6 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
         "double_tap" -> stringResource(R.string.dashboard_setting_double_tap)
         "triple_tap" -> stringResource(R.string.dashboard_setting_triple_tap)
         else -> stringResource(R.string.dashboard_setting_tap_confirm)
-    }
-
-    val ussdCapturePermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        scope.launch { settings.setUssdCaptureEnabled(granted) }
     }
 
     val newSmsPermissionLauncher = rememberLauncherForActivityResult(
@@ -154,23 +146,6 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
             }
 
             OptionsSection(header = stringResource(R.string.dashboard_setting_capture)) {
-                OptionsRow(
-                    headline = stringResource(R.string.dashboard_setting_auto_balance),
-                    supporting = stringResource(R.string.dashboard_setting_auto_balance_desc),
-                    trailingContent = {
-                        Switch(
-                            checked = ussdCaptureEnabled,
-                            onCheckedChange = { checked ->
-                                if (checked && !DialService.hasCallPermission(context)) {
-                                    ussdCapturePermissionLauncher.launch(Manifest.permission.CALL_PHONE)
-                                } else {
-                                    scope.launch { settings.setUssdCaptureEnabled(checked) }
-                                }
-                            }
-                        )
-                    }
-                )
-                OptionsDivider()
                 OptionsRow(
                     headline = stringResource(R.string.dashboard_setting_new_sms),
                     supporting = stringResource(R.string.dashboard_setting_new_sms_desc),

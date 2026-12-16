@@ -9,11 +9,11 @@ import com.qvacell.app.model.UssdCode
  * flavor. No capture, no new permissions: always falls back to the plain system-dialer flow.
  */
 object DashboardCapture {
-    fun captureOrDial(
+    fun runInquiry(
         context: Context,
         code: UssdCode,
         repository: DashboardDataRepository,
-        captureEnabled: Boolean
+        onResult: (String) -> Unit
     ) {
         DialService.dialDirect(context, code.resolvedCode())
     }

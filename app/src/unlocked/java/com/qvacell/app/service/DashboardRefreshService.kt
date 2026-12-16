@@ -20,8 +20,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlin.coroutines.resume
 
 object DashboardRefreshService {
 
@@ -162,7 +160,7 @@ object DashboardRefreshService {
             return false
         }
         val result = if (hasDashboardService(context, subscriptionId)) {
-            requestUssdSuspend(context, code, subscriptionId)
+            UssdCaptureService.requestUssd(context, code, subscriptionId)
         } else {
             UssdCaptureResult.Failure("service_lost")
         }
@@ -213,16 +211,6 @@ object DashboardRefreshService {
             else R.string.dashboard_refresh_advice_signal
         )
         _refreshFailure.value = listOfNotNull(cause, stopped, advice).joinToString(" ")
-    }
-
-    private suspend fun requestUssdSuspend(
-        context: Context,
-        code: UssdCode,
-        subscriptionId: Int
-    ): UssdCaptureResult = suspendCancellableCoroutine { cont ->
-        UssdCaptureService.requestUssd(context, code, subscriptionId) { result ->
-            if (cont.isActive) cont.resume(result)
-        }
     }
 
     private fun hasDashboardService(context: Context, subscriptionId: Int): Boolean {

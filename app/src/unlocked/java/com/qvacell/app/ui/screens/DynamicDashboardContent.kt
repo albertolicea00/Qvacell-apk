@@ -85,7 +85,6 @@ import androidx.compose.ui.res.stringResource
 fun DynamicDashboardContent(
     repository: CatalogRepository,
     dashboardRepository: DashboardDataRepository,
-    ussdCaptureEnabled: Boolean,
     cardTapMode: String
 ) {
     val context = LocalContext.current
