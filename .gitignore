@@ -15,3 +15,5 @@ keys/google-services.json
 
 # Added by ggshield
 .cache_ggshield
+keys/apklist.jks
+keys/apklist.properties
