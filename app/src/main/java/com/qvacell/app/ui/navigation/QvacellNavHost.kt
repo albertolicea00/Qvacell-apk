@@ -426,7 +426,9 @@ fun QvacellNavHost(startTabRoute: String = BottomTab.Home.route) {
                 CategoryListScreen(
                     categoryId = "purchase",
                     title = stringResource(R.string.title_purchase),
-                    onNavigateToSms = { navController.navigate(Routes.SMS_SERVICES) }
+                    onNavigateToSms = { navController.navigate(Routes.SMS_SERVICES) },
+                    onNavigateToReminders = { navController.navigate(Routes.REMINDERS) },
+                    onNavigateToEvents = { navController.navigate(Routes.DASHBOARD_EVENTS) }
                 )
             }
             val navigateFromOptions: (OptionsDestination) -> Unit = { destination ->
