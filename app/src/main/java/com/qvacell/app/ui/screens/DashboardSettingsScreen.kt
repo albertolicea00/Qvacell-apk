@@ -146,6 +146,7 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
             }
 
             OptionsSection(header = stringResource(R.string.dashboard_setting_capture)) {
+                UssdAccessibilitySetting()
                 OptionsRow(
                     headline = stringResource(R.string.dashboard_setting_new_sms),
                     supporting = stringResource(R.string.dashboard_setting_new_sms_desc),

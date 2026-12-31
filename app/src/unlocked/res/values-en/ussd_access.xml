@@ -1,0 +1,7 @@
+<resources>
+    <string name="ussd_access_title">Qvacell · USSD inquiries</string>
+    <string name="ussd_access_description">Experimental feature. Android allows access to text from Phone dialogs. For 20 seconds after a Quick Dial inquiry, Qvacell looks for a supported reply and saves its text and readings on this device to update the dashboard. It never taps buttons or closes dialogs. Some phones hide the text from the service. You can disable it in Accessibility.</string>
+    <string name="ussd_access_off">Optional · Set up in Accessibility</string>
+    <string name="ussd_access_on">Active · Manage in Accessibility</string>
+    <string name="ussd_access_open">Open Accessibility</string>
+</resources>

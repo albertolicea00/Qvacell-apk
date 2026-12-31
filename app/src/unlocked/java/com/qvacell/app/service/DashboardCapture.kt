@@ -1,11 +1,15 @@
 package com.qvacell.app.service
 
 import android.content.Context
+import android.telecom.PhoneAccountHandle
 import android.provider.Telephony
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 object DashboardCapture {
+    internal fun onDirectCall(context: Context, inquiryId: String?, account: PhoneAccountHandle?) =
+        UssdDialogService.onDial(context, inquiryId, account)
+
     fun scheduleEstimationIfEnabled(context: Context, enabled: Boolean) {
         if (enabled) EstimationScheduler(context).schedule() else EstimationScheduler(context).cancel()
     }

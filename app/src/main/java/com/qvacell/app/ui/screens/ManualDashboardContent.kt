@@ -65,7 +65,9 @@ import com.qvacell.app.R
 import com.qvacell.app.data.CatalogRepository
 import com.qvacell.app.model.CubanPhoneNumber
 import com.qvacell.app.model.UssdCode
+import com.qvacell.app.service.DialService
 import com.qvacell.app.service.TransferPinStore
+import com.qvacell.app.ui.components.rememberPhonePermissionAction
 import com.qvacell.app.ui.components.CodeRow
 import com.qvacell.app.ui.components.rememberDirectDialAction
 import com.qvacell.app.ui.resolveAndroidIcon
@@ -97,6 +99,11 @@ fun ManualDashboardContent(
     val showAsList = tileStyle == "list"
     val context = LocalContext.current
     val dialDirect = rememberDirectDialAction()
+    val withPermission = rememberPhonePermissionAction()
+    fun inquire(code: UssdCode) {
+        withPermission { DialService.dialDirect(context, code.resolvedCode(), inquiryId = code.id) }
+    }
+
     val pinStore = remember { TransferPinStore(context) }
     val resolvedTiles = remember(repository) {
         QUICK_TILES.mapNotNull { tile ->
@@ -158,7 +165,7 @@ fun ManualDashboardContent(
                         resolvedTiles.forEachIndexed { index, (_, code) ->
                             CodeRow(
                                 code = code,
-                                onClick = { dialDirect(code.resolvedCode()) },
+                                onClick = { inquire(code) },
                                 contactStyle = true,
                                 showDescription = true,
                                 plainPrice = true
@@ -185,7 +192,7 @@ fun ManualDashboardContent(
                                             label = stringResource(tile.labelRes),
                                             size = tileSize,
                                             outline = tileStyle == "outline",
-                                            onClick = { dialDirect(code.resolvedCode()) }
+                                            onClick = { inquire(code) }
                                         )
                                     }
                                     repeat(TILE_COLUMNS - row.size) {

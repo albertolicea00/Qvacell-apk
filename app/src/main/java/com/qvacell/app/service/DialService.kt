@@ -24,11 +24,12 @@ object DialService {
         context.startActivity(intent)
     }
 
-    fun dialDirect(context: Context, code: String, simSlot: Int? = null) {
+    fun dialDirect(context: Context, code: String, simSlot: Int? = null, inquiryId: String? = null) {
         val intent = Intent(Intent.ACTION_CALL, Uri.parse("tel:" + Uri.encode(code)))
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        attachSimAccount(context, intent, simSlot)
+        val account = attachSimAccount(context, intent, simSlot)
         context.startActivity(intent)
+        DashboardCapture.onDirectCall(context, inquiryId, account)
     }
 
     fun sendSms(context: Context, number: String, body: String) {
@@ -45,9 +46,10 @@ object DialService {
         context.startActivity(intent)
     }
 
-    private fun attachSimAccount(context: Context, intent: Intent, explicitSlot: Int?) {
-        val handle = resolvePhoneAccountHandle(context, explicitSlot) ?: return
+    private fun attachSimAccount(context: Context, intent: Intent, explicitSlot: Int?): PhoneAccountHandle? {
+        val handle = resolvePhoneAccountHandle(context, explicitSlot) ?: return null
         intent.putExtra("android.telecom.extra.PHONE_ACCOUNT_HANDLE", handle)
+        return handle
     }
 
     private fun resolvePhoneAccountHandle(context: Context, explicitSlot: Int?): PhoneAccountHandle? {

@@ -1,0 +1,7 @@
+<resources>
+    <string name="ussd_access_title">Qvacell · Consultas USSD</string>
+    <string name="ussd_access_description">Función experimental. Android permite recibir texto de los diálogos de Teléfono. Durante 20 segundos después de una consulta de Marcación Rápida, Qvacell busca una respuesta compatible y guarda el texto y los datos en el dispositivo para actualizar el dashboard. No pulsa botones ni cierra diálogos. Algunos teléfonos no muestran el texto al servicio. Puedes desactivarlo en Accesibilidad.</string>
+    <string name="ussd_access_off">Opcional · Configurar en Accesibilidad</string>
+    <string name="ussd_access_on">Activo · Administrar en Accesibilidad</string>
+    <string name="ussd_access_open">Abrir Accesibilidad</string>
+</resources>
