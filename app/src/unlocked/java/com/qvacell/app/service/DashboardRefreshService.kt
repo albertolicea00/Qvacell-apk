@@ -37,6 +37,13 @@ object DashboardRefreshService {
     private val _currentCodeId = MutableStateFlow<String?>(null)
     val currentCodeId: StateFlow<String?> = _currentCodeId
 
+    private val _needsCallPermission = MutableStateFlow(false)
+    val needsCallPermission: StateFlow<Boolean> = _needsCallPermission
+
+    fun onCallPermissionGranted() {
+        _needsCallPermission.value = false
+    }
+
     private val _refreshFailure = MutableStateFlow<String?>(null)
     val refreshFailure: StateFlow<String?> = _refreshFailure
 
@@ -46,10 +53,6 @@ object DashboardRefreshService {
     fun clearLineTypeSuggestion() {
         _lineTypeSuggestion.value = null
         _refreshFailure.value = null
-    }
-
-    fun setCurrentCode(codeId: String?) {
-        _currentCodeId.value = codeId
     }
 
     fun refresh(context: Context, catalogRepository: CatalogRepository, dashboardRepository: DashboardDataRepository) {
@@ -107,8 +110,8 @@ object DashboardRefreshService {
     private fun launchRefresh(context: Context, batch: Boolean, refresh: suspend () -> Unit) {
         if (_currentCodeId.value != null || !_isRefreshing.compareAndSet(false, true)) return
         clearLineTypeSuggestion()
-        if (!DialService.hasCallPermission(context)) {
-            _refreshFailure.value = context.getString(R.string.dashboard_refresh_call_permission)
+        _needsCallPermission.value = !DialService.hasCallPermission(context)
+        if (_needsCallPermission.value) {
             _isRefreshing.value = false
             return
         }
@@ -140,7 +143,8 @@ object DashboardRefreshService {
             }
             else -> return subscriptionId
         }
-        _refreshFailure.value = context.getString(warning)
+        // The global SIM banner tracks this permission live, including returns from Settings.
+        if (warning != R.string.sim_cubacel_permission) _refreshFailure.value = context.getString(warning)
         return null
     }
 

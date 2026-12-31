@@ -44,11 +44,24 @@ class SettingsDataStore(private val context: Context) {
     private val manualHiddenSectionsKey = stringSetPreferencesKey("manual_hidden_sections")
     private val selectedSimSlotKey = intPreferencesKey("selected_sim_slot")
     private val selectedSimSubscriptionIdKey = intPreferencesKey("selected_sim_subscription_id")
+    private val numberRequestedKey = booleanPreferencesKey("sim_number_requested")
     private val simAppearancesKey = stringPreferencesKey("sim_appearances")
     private val simSwitchActionKey = stringPreferencesKey("sim_switch_action")
     private val staleDaysThresholdKey = intPreferencesKey("stale_days_threshold")
     private val autoUpdateCheckKey = stringPreferencesKey("auto_update_check")
     private val lastSuccessfulUpdateCheckAtKey = longPreferencesKey("last_successful_update_check_at")
+
+    /** Ask automatically once, even when multiple SIM cards are displayed. */
+    suspend fun claimNumberPermissionPrompt(): Boolean {
+        var first = false
+        context.dataStore.edit {
+            if (it[numberRequestedKey] != true) {
+                it[numberRequestedKey] = true
+                first = true
+            }
+        }
+        return first
+    }
 
     val themeMode = context.dataStore.data.map {
         ThemeMode.valueOf(it[themeModeKey] ?: ThemeMode.SYSTEM.name)
