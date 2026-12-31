@@ -84,6 +84,8 @@ import com.qvacell.app.R
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.core.content.ContextCompat
 import com.qvacell.app.BuildConfig
@@ -181,6 +183,11 @@ fun OptionsScreen(onNavigate: (OptionsDestination) -> Unit) {
     var activeSims by remember { mutableStateOf(SimUtils.getActiveSubscriptions(context)) }
     var phoneStateGranted by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED)
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        phoneStateGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) ==
+            PackageManager.PERMISSION_GRANTED
+        activeSims = SimUtils.getActiveSubscriptions(context)
     }
     val phoneStatePermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -484,7 +491,7 @@ fun OptionsScreen(onNavigate: (OptionsDestination) -> Unit) {
                             )
                         }
                         !phoneStateGranted -> OptionsRow(
-                            headline = stringResource(R.string.options_sim_type),
+                            headline = stringResource(R.string.onboarding_sim_detect),
                             supporting = stringResource(R.string.onboarding_sim_permission),
                             icon = Icons.Filled.SimCard,
                             onClick = { phoneStatePermissionLauncher.launch(Manifest.permission.READ_PHONE_STATE) }
