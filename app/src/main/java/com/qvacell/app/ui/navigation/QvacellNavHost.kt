@@ -1,5 +1,12 @@
 package com.qvacell.app.ui.navigation
 
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -9,6 +16,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -47,6 +55,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
@@ -57,6 +66,7 @@ import com.qvacell.app.data.SettingsDataStore
 import com.qvacell.app.ui.components.ConnectionBanner
 import com.qvacell.app.ui.components.hasCellularService
 import com.qvacell.app.service.DashboardRefreshService
+import com.qvacell.app.service.DialService
 import com.qvacell.app.service.LineTypeSuggestion
 import com.qvacell.app.ui.components.rememberCubacelStatus
 import com.qvacell.app.service.SimUtils
@@ -207,6 +217,10 @@ fun QvacellNavHost(startTabRoute: String = BottomTab.Home.route) {
         }
     }
     val showNetworkStatus by settings.showNetworkStatus.collectAsStateWithLifecycle(initialValue = false)
+    val needsCallPermission by DashboardRefreshService.needsCallPermission.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (DialService.hasCallPermission(context)) DashboardRefreshService.onCallPermissionGranted()
+    }
     val refreshFailure by DashboardRefreshService.refreshFailure.collectAsStateWithLifecycle(initialValue = null)
     val lineTypeSuggestion by DashboardRefreshService.lineTypeSuggestion.collectAsStateWithLifecycle(initialValue = null)
     val selectedSimSlot by settings.selectedSimSlot.collectAsStateWithLifecycle(initialValue = -1)
@@ -216,6 +230,26 @@ fun QvacellNavHost(startTabRoute: String = BottomTab.Home.route) {
     var isDynamicDashboard by remember { mutableStateOf(false) }
     var hasSignal by remember { mutableStateOf(true) }
     val showDynamicWarning = currentRoute == BottomTab.Home.route && isDynamicDashboard
+    val permissionWarning = when {
+        showDynamicWarning && needsCallPermission -> R.string.dashboard_refresh_call_permission
+        cubacelStatus.warningRes == R.string.sim_cubacel_permission -> R.string.sim_cubacel_permission
+        else -> null
+    }
+    val activity = LocalActivity.current
+    var requestedPermission by rememberSaveable { mutableStateOf<String?>(null) }
+    var settingsPermission by rememberSaveable { mutableStateOf<String?>(null) }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val permission = requestedPermission
+        requestedPermission = null
+        settingsPermission = permission?.takeIf {
+            !granted && activity?.shouldShowRequestPermissionRationale(it) == false
+        }
+        if (granted && permission == Manifest.permission.CALL_PHONE) {
+            DashboardRefreshService.onCallPermissionGranted()
+        }
+    }
     val selectedSubscriptionId = cubacelStatus.subscriptionId
     val visibleLineTypeSuggestion = lineTypeSuggestion?.takeIf {
         it.subscriptionId == selectedSubscriptionId
@@ -266,48 +300,85 @@ fun QvacellNavHost(startTabRoute: String = BottomTab.Home.route) {
                     if (showNetworkStatus) {
                         ConnectionBanner()
                     }
-                    if (cubacelStatus.warningRes != null ||
+                    if (permissionWarning != null || cubacelStatus.warningRes != null ||
                         (showDynamicWarning && (visibleRefreshFailure != null || !hasSignal))) {
                         val warningColor = Color(0xFFFB8C00)
+                        val permission = when (permissionWarning) {
+                            R.string.dashboard_refresh_call_permission -> Manifest.permission.CALL_PHONE
+                            R.string.sim_cubacel_permission -> Manifest.permission.READ_PHONE_STATE
+                            else -> null
+                        }
+                        val openSettings = permission != null && settingsPermission == permission
+                        val actionLabel = stringResource(
+                            if (openSettings) R.string.phone_permission_settings else R.string.onboarding_grant_permission
+                        )
+                        val permissionAction = if (permission != null) {
+                            Modifier.clickable(role = Role.Button, onClickLabel = actionLabel) {
+                                if (openSettings) {
+                                    context.startActivity(
+                                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                                    )
+                                } else if (requestedPermission == null) {
+                                    requestedPermission = permission
+                                    permissionLauncher.launch(permission)
+                                }
+                            }
+                        } else Modifier
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(warningColor.copy(alpha = 0.15f))
+                                .then(permissionAction)
                                 .padding(horizontal = 16.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(Icons.Filled.Warning, contentDescription = null, tint = warningColor, modifier = Modifier.size(16.dp))
-                            val warningMessage = visibleRefreshFailure.takeIf { showDynamicWarning }
-                                ?: cubacelStatus.warningRes?.let { stringResource(it) }
-                                ?: stringResource(R.string.network_no_service_pause)
-                            val lineTypeAction = visibleLineTypeSuggestion?.takeIf { cubacelStatus.isCubacel }?.let { suggestion ->
-                                stringResource(
-                                    if (suggestion.isCorporate) R.string.dashboard_line_type_action_corporate
-                                    else R.string.dashboard_line_type_action_personal
+                            if (permissionWarning != null) {
+                                Text(
+                                    text = buildAnnotatedString {
+                                        append(stringResource(permissionWarning))
+                                        append(" ")
+                                        withStyle(SpanStyle(textDecoration = TextDecoration.Underline)) {
+                                            append(actionLabel)
+                                        }
+                                    },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = warningColor,
+                                    modifier = Modifier.padding(start = 8.dp)
+                                )
+                            } else {
+                                val warningMessage = visibleRefreshFailure.takeIf { showDynamicWarning }
+                                    ?: cubacelStatus.warningRes?.let { stringResource(it) }
+                                    ?: stringResource(R.string.network_no_service_pause)
+                                val lineTypeAction = visibleLineTypeSuggestion?.takeIf { cubacelStatus.isCubacel }?.let { suggestion ->
+                                    stringResource(
+                                        if (suggestion.isCorporate) R.string.dashboard_line_type_action_corporate
+                                        else R.string.dashboard_line_type_action_personal
+                                    )
+                                }
+                                val warningText = buildAnnotatedString {
+                                    append(warningMessage)
+                                    if (lineTypeAction != null) {
+                                        append(" ")
+                                        pushStringAnnotation(tag = "change_line_type", annotation = "change")
+                                        withStyle(SpanStyle(color = warningColor, textDecoration = TextDecoration.Underline)) {
+                                            append(lineTypeAction)
+                                        }
+                                        pop()
+                                    }
+                                }
+                                ClickableText(
+                                    text = warningText,
+                                    style = MaterialTheme.typography.labelMedium.copy(color = warningColor),
+                                    modifier = Modifier.padding(start = 8.dp),
+                                    onClick = { offset ->
+                                        if (warningText.getStringAnnotations("change_line_type", offset, offset).isNotEmpty()) {
+                                            confirmingLineType = visibleLineTypeSuggestion
+                                        }
+                                    }
                                 )
                             }
-                            val warningText = buildAnnotatedString {
-                                append(warningMessage)
-                                if (lineTypeAction != null) {
-                                    append(" ")
-                                    pushStringAnnotation(tag = "change_line_type", annotation = "change")
-                                    withStyle(SpanStyle(color = warningColor, textDecoration = TextDecoration.Underline)) {
-                                        append(lineTypeAction)
-                                    }
-                                    pop()
-                                }
-                            }
-                            ClickableText(
-                                text = warningText,
-                                style = MaterialTheme.typography.labelMedium.copy(color = warningColor),
-                                modifier = Modifier.padding(start = 8.dp),
-                                onClick = { offset ->
-                                    if (warningText.getStringAnnotations("change_line_type", offset, offset).isNotEmpty()) {
-                                        confirmingLineType = visibleLineTypeSuggestion
-                                    }
-                                }
-                            )
                         }
                     }
                     HorizontalDivider(
@@ -426,7 +497,9 @@ fun QvacellNavHost(startTabRoute: String = BottomTab.Home.route) {
                 CategoryListScreen(
                     categoryId = "purchase",
                     title = stringResource(R.string.title_purchase),
-                    onNavigateToSms = { navController.navigate(Routes.SMS_SERVICES) }
+                    onNavigateToSms = { navController.navigate(Routes.SMS_SERVICES) },
+                    onNavigateToReminders = { navController.navigate(Routes.REMINDERS) },
+                    onNavigateToEvents = { navController.navigate(Routes.DASHBOARD_EVENTS) }
                 )
             }
             val navigateFromOptions: (OptionsDestination) -> Unit = { destination ->

@@ -743,6 +743,10 @@
     <string name="sim_custom_name">Nombre</string>
     <string name="sim_custom_color">Color</string>
     <string name="sim_custom_icon">Icono</string>
+    <string name="sim_details_slot">SIM %1$d</string>
+    <string name="sim_physical">SIM física</string>
+    <string name="sim_show_number">Mostrar número</string>
+    <string name="sim_number_unavailable">Número no disponible</string>
     <string name="sim_corporate_line">Corporativa</string>
     <string name="sim_personal_line">Personal</string>
     <string name="sim_line_type">Tipo de línea</string>
@@ -796,5 +800,6 @@
     <string name="sim_cubacel_missing">No se detecta ninguna SIM activa. Los códigos USSD de Qvacell requieren una SIM Cubacel.</string>
     <string name="sim_cubacel_unsupported">La SIM seleccionada no es de Cubacel. Los códigos USSD de Qvacell están diseñados para Cubacel.</string>
     <string name="sim_cubacel_unknown">No se pudo identificar el operador de la SIM seleccionada. Los códigos USSD de Qvacell están diseñados para Cubacel.</string>
+    <string name="phone_permission_settings">Abrir Permisos → Teléfono</string>
     <string name="sim_cubacel_permission">Permite el acceso al estado del teléfono para verificar si la SIM seleccionada es de Cubacel.</string>
 </resources>

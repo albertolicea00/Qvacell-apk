@@ -46,9 +46,7 @@ import com.qvacell.app.service.DashboardDataRepository
 import com.qvacell.app.ui.components.rememberCubacelStatus
 import com.qvacell.app.service.DashboardRefreshService
 import com.qvacell.app.service.AppTelemetry
-import com.qvacell.app.ui.components.RechargeBottomSheet
 import com.qvacell.app.ui.components.SimSelectorIcon
-import com.qvacell.app.ui.components.TransferBottomSheet
 import com.qvacell.app.ui.components.hasCellularService
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.delay
@@ -70,8 +68,6 @@ fun HomeQuickActionsScreen(
     val cardTapMode by settings.cardTapMode.collectAsStateWithLifecycle(initialValue = "tap_confirm")
     val manualHiddenSections by settings.manualHiddenSections.collectAsStateWithLifecycle(initialValue = emptySet())
 
-    var showTransferSheet by remember { mutableStateOf(false) }
-    var showRechargeSheet by remember { mutableStateOf(false) }
     var showHomeMenu by remember { mutableStateOf(false) }
     var showDynamicDashboard by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(showDynamicDashboard) {
@@ -141,24 +137,6 @@ fun HomeQuickActionsScreen(
                         expanded = showHomeMenu,
                         onDismissRequest = { showHomeMenu = false }
                     ) {
-                        if ("transferir" in manualHiddenSections) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.quick_action_transfer)) },
-                                onClick = {
-                                    showHomeMenu = false
-                                    showTransferSheet = true
-                                }
-                            )
-                        }
-                        if ("recargar" in manualHiddenSections) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.quick_action_recharge)) },
-                                onClick = {
-                                    showHomeMenu = false
-                                    showRechargeSheet = true
-                                }
-                            )
-                        }
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.options_friends_plan)) },
                             onClick = {
@@ -166,23 +144,12 @@ fun HomeQuickActionsScreen(
                                 onNavigateToFriendsPlan()
                             }
                         )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.reminders_title)) },
-                            onClick = {
-                                showHomeMenu = false
-                                onNavigateToReminders()
-                            }
+                        ReminderAndEventMenuItems(
+                            onDismiss = { showHomeMenu = false },
+                            onReminders = onNavigateToReminders,
+                            onEvents = onNavigateToEvents
                         )
                         if (BuildConfig.DASHBOARD_CAPTURE_ENABLED) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.title_events)) },
-                                onClick = {
-                                    showHomeMenu = false
-                                    onNavigateToEvents()
-                                }
-                            )
-                        }
-                        if (showDynamicDashboard && BuildConfig.DASHBOARD_CAPTURE_ENABLED) {
                             HorizontalDivider()
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.tab_options)) },
@@ -243,12 +210,6 @@ fun HomeQuickActionsScreen(
         }
     }
 
-    if (showTransferSheet) {
-        TransferBottomSheet(onDismiss = { showTransferSheet = false })
-    }
-    if (showRechargeSheet) {
-        RechargeBottomSheet(onDismiss = { showRechargeSheet = false })
-    }
     if (showUnavailableDialog) {
         AlertDialog(
             onDismissRequest = { showUnavailableDialog = false },

@@ -1,4 +1,5 @@
 *.DS_Store
+screenshots/
 .gradle/
 build/
 local.properties
@@ -7,13 +8,10 @@ local.properties
 .kotlin/
 captures/
 .ignore/
-
 keys/release.jks
 keys/release.properties
 keys/google-services.json
 /app/google-services.json
-
-# Added by ggshield
-.cache_ggshield
 keys/apklist.jks
 keys/apklist.properties
+.cache_ggshield
