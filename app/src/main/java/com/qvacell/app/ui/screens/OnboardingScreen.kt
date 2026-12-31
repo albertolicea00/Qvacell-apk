@@ -43,7 +43,7 @@ import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SimCard
 import androidx.compose.material.icons.filled.Work
-import com.qvacell.app.ui.navigation.SquareGrid2x2
+import com.qvacell.app.ui.navigation.BottomTab
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material3.Button
@@ -282,7 +282,7 @@ fun OnboardingScreen(onComplete: () -> Unit, onSkipTour: (() -> Unit)? = null) {
                         onNext = ::next
                     )
                     OnboardingPage.FeatureOptions -> FeaturePage(
-                        icon = SquareGrid2x2,
+                        icon = BottomTab.Options.icon,
                         title = stringResource(R.string.onboarding_options_title),
                         subtitle = stringResource(R.string.onboarding_options_subtitle),
                         bullets = listOf(
