@@ -39,7 +39,8 @@ fun DataUsageCard(
     todusExpiry: String = "--",
     hasFetched: Boolean = true,
     lastUpdatedAt: Long? = null,
-    onQuery: (() -> Unit)? = null
+    onQuery: (() -> Unit)? = null,
+    hasExpiredPackage: Boolean = false
 ) {
     val hasDiaria = diariaMb != "--"
     val hasDatos = packageGb != "--"
@@ -245,7 +246,7 @@ fun DataUsageCard(
                 }
             }
 
-            TimeAgoText(lastUpdatedAt)
+            TimeAgoText(lastUpdatedAt, hasExpiredPackage = hasExpiredPackage)
         }
     }
 }

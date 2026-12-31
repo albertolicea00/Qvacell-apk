@@ -4,7 +4,7 @@ For contribution workflow see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 This document describes the technical architecture of Qvacell for Android, a native Kotlin/Jetpack Compose app that lets users dial ETECSA (Cubacel) USSD service codes (`*222#` style dial strings) without needing to remember them.
 
-It is an Android port of [qvacell-ios](https://github.com/albertolicea00/qvacell-ios). App features remain local and require no Qvacell backend: the catalog is bundled, contacts are read on-device. Firebase Analytics, Crashlytics, and Performance Monitoring are the exception: they send app usage and diagnostics to Firebase (§19); contacts, phone numbers, USSD codes/responses, and the transfer PIN are not included in custom telemetry.
+It is an Android port of [qvacell-ios](https://github.com/albertolicea00/qvacell-ios). App features remain local and require no Qvacell backend: the catalog is bundled, contacts are read on-device. Firebase Analytics is the exception: it sends app usage to Firebase (§19); contacts, phone numbers, USSD codes/responses, and the transfer PIN are not included in custom telemetry.
 
 ---
 
@@ -125,7 +125,9 @@ Tapping a row in `CategoryListScreen` dials/prompts/sends an SMS intent directly
 
 Home starts a fresh session with the manual dashboard (Marcación Rápida). Its top bar switches between manual and dynamic; `rememberSaveable` retains this choice in the Home navigation entry when opening another destination, returning with Back, or recreating the activity. The store flavor shows an availability dialog when dynamic is selected. Onboarding does not ask for a dashboard type, and Options exposes settings for each dashboard without a persistent type selector. An older saved `dashboard_mode` preference is ignored.
 
-Home uses one overflow menu anchored to its three-dot button in both dashboard modes. Its common actions remain in the same order: transfer balance, recharge balance, manage Friends Plan, and reminders. Transfer and recharge appear only when their corresponding manual dashboard sections are hidden (`transferir` / `recargar` in `manualHiddenSections`); both modes use the same visibility rule. Events appears in both modes only in the `unlocked` flavor. Dashboard Options and Help are appended only while the dynamic dashboard is active. The menu closes before opening another screen, a sheet, or changing dashboard mode.
+Both Home dashboards use the same three-dot menu. Friends Plan and Reminders appear first. The `unlocked` flavor adds Events, Dashboard Options and Help in both modes. The `manualHiddenSections` preference only affects sections on the manual dashboard.
+
+Purchases lists Recharge, Advance Balance (when available) and SMS Services in that order. It shares the Reminders and Events menu items with Home, including the same flavor check for Events. Each menu closes before navigation. Back returns to the screen that opened the destination.
 
 The Options root, Friends Plan management, transfer PIN management, and offline database search expose the shared `SimSelectorIcon` in their top bars. It appears when multiple active SIMs are available and preserves the configured SIM appearance and switch behavior. Selection updates the shared `SettingsDataStore` preference; calls and USSD actions continue through `DialService`, which reads that selected slot when attaching the phone account to each intent.
 
@@ -320,10 +322,10 @@ Two new tables, added in `data/QvacellDatabase.kt` via a hand-written `Migration
 
 ### 15.5 Capture mechanism (flavor-gated, `unlocked` only)
 
-- **`UssdCaptureService`** (`app/src/unlocked/`) — wraps `TelephonyManager.sendUssdRequest` (API 26+) to capture a USSD response's text programmatically, with a 15-second timeout. Dynamic-dashboard cards use `DashboardRefreshService.refreshCode()` and never fall back to direct dialing on failure. The sequential batch refresh stops on a capture failure or timeout; it never dials the remaining codes. Manual-dashboard actions still use `DashboardCapture.captureOrDial()` and preserve their configured dialing behavior. A system or carrier dialog raised by the phone's telephony implementation itself remains outside the app's control.
+- **`UssdCaptureService`** (`app/src/unlocked/`) — wraps `TelephonyManager.sendUssdRequest` (API 26+) to capture a USSD response's text programmatically, with a 15-second timeout. Dynamic-dashboard cards use `DashboardRefreshService.refreshCode()` and never fall back to direct dialing on failure. The sequential batch refresh stops on a capture failure or timeout; it never dials the remaining codes. Quick Dial inquiries use `DialService.dialDirect()` in both flavors. Android handles the reply. A system or carrier dialog raised by the phone's telephony implementation itself remains outside the app's control.
 - **`EtecsaSmsReceiver`**/**`EtecsaSmsFilter`** (`app/src/unlocked/`) — live incoming-SMS capture plus a historical backfill query, filtered by a stub "is this an ETECSA message" heuristic pending real sender/format examples.
 - **`EstimationEngine`**/**`EstimationScheduler`**/**`EstimationAlarmReceiver`** (`app/src/unlocked/`) — the background estimate: queries `CallLog.Calls` and (once live) `Telephony.Sms.Sent` since the last confirmed anchor, filtered to Cuban numbers via the existing `model/CubanPhoneNumber.kt` (no new heuristic written — reused what already existed), and writes the delta via `recordEstimate`. Scheduled via `AlarmManager.setExactAndAllowWhileIdle`, mirroring `ReminderScheduler`'s existing pattern (§6) rather than introducing WorkManager as a second background-work paradigm in the same app.
-- **Dashboard settings** — "Consulta automática de saldo (experimental)" (silent USSD), "Detectar nuevos SMS" (live ETECSA messages, with call-log estimates when permitted), and "Leer historial de SMS" (one-time inbox import) are independent controls in `DashboardSettingsScreen.kt`, all **default OFF**. The SMS receiver checks the live setting before processing; the history import requests `READ_SMS` separately and does not enable live capture. Existing users who already completed the import retain its enabled state. Silent USSD capture reuses the same `CALL_PHONE` permission already granted for Compras, but its blast radius is now wider (silent background use vs. an explicit in-app confirm-then-call), so it's opt-in behind an explainer rather than silently repurposing an existing grant. The same settings screen offers a confirmed "Eliminar datos recolectados" action; it transactionally clears all dashboard snapshots and raw response anchors across SIMs without disabling capture or revoking permissions. The reliability of `sendUssdRequest` against ETECSA's actual gateway is unverified — this is a real spike/validate-early risk, not just a formality, since some carriers route USSD replies as an OS-level dialog the app's callback never sees.
+- **Dashboard settings** — "Detectar nuevos SMS" (live ETECSA messages, with call-log estimates when permitted) and "Leer historial de SMS" (one-time inbox import) are independent controls in `DashboardSettingsScreen.kt`, both **default OFF**. The SMS receiver checks the live setting before processing. History import requests `READ_SMS` separately and retains its enabled state for users who already completed the import. In Unlocked, each user-initiated Home inquiry uses `CALL_PHONE` to send one USSD request, displays the carrier reply and saves recognized dashboard readings for the queried SIM. The same settings screen offers a confirmed "Eliminar datos recolectados" action that clears all dashboard snapshots and raw response anchors across SIMs in a transaction.
 
 ### 15.6 `store`/`unlocked` flavor split
 
@@ -334,8 +336,8 @@ app/src/main/AndroidManifest.xml     — shared baseline, none of the new permis
 app/src/store/AndroidManifest.xml    — no additions (Play Store build)
 app/src/unlocked/AndroidManifest.xml — adds RECEIVE_SMS, READ_SMS, READ_CALL_LOG,
                                         registers EtecsaSmsReceiver + EstimationAlarmReceiver
-app/src/store/.../DashboardCapture.kt    — no-op: always falls back to plain DialService.dial
-app/src/unlocked/.../DashboardCapture.kt — real capture-or-dial decision (§15.5)
+app/src/store/.../DashboardCapture.kt    — no-op SMS backfill and estimation scheduling
+app/src/unlocked/.../DashboardCapture.kt — SMS backfill and estimation scheduling
 ```
 
 `BuildConfig.DASHBOARD_CAPTURE_ENABLED` (a per-flavor `buildConfigField`) gates whether the two Options toggles render at all — the `store` flavor never shows a UI affordance for a feature it can't perform. See [README.md § Build Flavors & Permissions](README.md#-build-flavors--permissions) for the actual `./gradlew` commands to build/install/test each flavor.
@@ -397,6 +399,8 @@ When `!hasSignal`:
 - **Reload button** (`HomeQuickActionsScreen`): `enabled = !isRefreshing && hasSignal`.
 - **Individual card taps**: `requestQuery()` returns early.
 - **Signal warning** (`QvacellNavHost`): an amber warning appears immediately above the bottom navigation bar when the dynamic dashboard is visible and service is known to be unavailable. It does not appear on the manual dashboard. The optional `ConnectionBanner` controlled by `showNetworkStatus` remains in the bottom bar.
+- **SIM warning** (`QvacellNavHost`): the same amber area shows an informational warning on every screen with bottom navigation when no active SIM is detected or the selected SIM is not Cubacel. Missing phone-state permission and an unknown operator have separate messages. `CubacelStatus` checks the selected subscription's SIM operator (`36801`, [ETECSA MCC/MNC assignment](https://www.itu.int/dms_pub/itu-t/opb/sp/T-SP-E.212B-2016-PDF-E.pdf)), rather than its editable display name or the current roaming network. `rememberCubacelStatus` rechecks every two seconds and on SIM selection changes. SIM warnings take priority over dashboard errors. Outside the dynamic dashboard these warnings are informational and do not disable actions. Only confirmed missing or non-Cubacel SIMs block dynamic-dashboard updates (reload button, pull-to-refresh, and individual card queries). Unknown operators and missing phone-state permission do not introduce an additional block. `DashboardRefreshService` also checks before starting and before each USSD query, covering automatic refresh and SIM removal during a batch. Existing cellular-service checks remain unchanged.
+
 
 ### 15.13 Smart Refresh — Skip Unnecessary USSD Queries
 
@@ -504,15 +508,48 @@ Qvacell distributes two flavors (`store` and `unlocked`) under the **exact same 
 
 ---
 
-## 19. Firebase Analytics, Crashlytics & Performance Monitoring
+## 19. Firebase Analytics
 
-`app/google-services.json` registers the Android package `com.qvacell.app` with Firebase. Both `store` and `unlocked` use that same package and Firebase Android app. The root Gradle build declares Google Services 4.5.0, Crashlytics Gradle plugin 3.0.8, and Performance Monitoring plugin 2.0.2; the app module applies all three and uses Firebase BoM 34.19.0 with `firebase-analytics`, `firebase-crashlytics`, and `firebase-perf`. BoM 35.0.0 currently resolves Google measurement 24.0.0 with Kotlin metadata 2.4, which this project's Kotlin 2.2.10 compiler cannot read; upgrade Kotlin/tooling before raising the BoM.
+`app/google-services.json` registers the Android package `com.qvacell.app` with Firebase. Both `store` and `unlocked` use that same package and Firebase Android app. The root Gradle build declares Google Services 4.5.0; the app module applies it and uses Firebase BoM 34.19.0 with `firebase-analytics`. BoM 35.0.0 currently resolves Google measurement 24.0.0 with Kotlin metadata 2.4, which this project's Kotlin 2.2.10 compiler cannot read; upgrade Kotlin/tooling before raising the BoM.
 
-Analytics automatically reports first opens, sessions, engagement, and other SDK events. `AppTelemetry.screen()` logs a named `screen_view` for each Compose Navigation destination; Home uses `dashboard_manual` or `dashboard_dynamic` instead of the single Activity name. Automatic Activity screen reporting is disabled to avoid counting the same visit twice. `AppTelemetry.initialize()` tags both Analytics and Crashlytics with the `distribution` (`store`/`unlocked`) so reports can be filtered by build. Crashlytics collects crashes and ANRs; no code logs phone numbers, contact names, PINs, USSD strings, or response text.
+Analytics automatically reports first opens, sessions, engagement, and other SDK events. `AppTelemetry.screen()` logs a named `screen_view` for each Compose Navigation destination; Home uses `dashboard_manual` or `dashboard_dynamic` instead of the single Activity name. Automatic Activity screen reporting is disabled to avoid counting the same visit twice. `AppTelemetry.initialize()` tags Analytics with the `distribution` (`store`/`unlocked`) so reports can be filtered by build. Custom telemetry does not log phone numbers, contact names, PINs, USSD strings, or response text.
 
-`first_open` measures the first launch after installation or reinstallation, **not raw downloads/installations**. Google Play Console remains the source for actual Play install counts; Firebase covers first launches across both distribution channels. Verify screen events in Analytics DebugView and crash reports with a controlled test crash on a test build/device after the Firebase console has Crashlytics enabled.
+`first_open` measures the first launch after installation or reinstallation, **not raw downloads/installations**. Google Play Console remains the source for actual Play install counts; Firebase covers first launches across both distribution channels. Verify screen events in Analytics DebugView.
 
-Performance Monitoring automatically measures app startup and Activity screen rendering; the Gradle plugin instruments eligible HTTP/S requests. Qvacell's Compose destinations share one Activity, so those automatic screen traces do not provide a separate duration for each destination. `AppTelemetry.startTrace()` adds a `contacts_load` custom duration trace around `ContactsRepository.loadContacts()` without recording contact data. Performance Monitoring does not directly report CPU, memory, or battery consumption; use Android profiling tools for those resource measurements.
+Crashlytics and Performance Monitoring are temporarily disabled by commenting out their Gradle plugins, dependencies, imports, initialization, and contacts-loading trace. The code is preserved for reactivation when delivery from Cuba becomes available. Qvacell retains only Analytics based on the Cuba network observations below. Crash, ANR, and performance reports are no longer collected.
+
+### 19.1 Cuba network limitation (2026-10-22)
+
+Qvacell targets Cuban users, so telemetry delivery from Cuba is a known operational concern.
+On 2026-10-22, a Samsung SM-A155M running LlamaCon99, another Android app using Firebase
+Analytics, Crashlytics, and Performance Monitoring, produced these results:
+
+| Service | Without VPN | With VPN |
+| --- | --- | --- |
+| Analytics | Test event accepted: HTTP 204 | Test event accepted: HTTP 204 |
+| Crashlytics | Report upload rejected: HTTP 403 | Synthetic nonfatal report accepted: HTTP 200 |
+| Performance Monitoring | Metric upload rejected: HTTP 403; Remote Config reported an authorization failure | Remote Config recovered; test trace upload accepted: HTTP 200 |
+
+The VPN retest required no code or Firebase configuration changes. Crashlytics uploads went to
+`crashlyticsreports-pa.googleapis.com`; Performance uploads went to
+`firebaselogging-pa.googleapis.com`. Server acceptance was confirmed; processed data in Firebase
+Console was not verified.
+
+These observations come from LlamaCon99, not a Qvacell delivery test. Verification specifically
+for Qvacell (`com.qvacell.app`) and other Cuban networks remains pending. Successful local logging
+or enqueueing alone does not confirm Analytics delivery. When validating Qvacell, compare the same test device with and without VPN,
+check transport HTTP responses, and confirm the matching data in Firebase Console.
+
+### 19.2 Reactivating Crashlytics and Performance Monitoring
+
+Only Analytics is currently active. The disabled integration is preserved as `//` comments marked with a reference to this section. Once uploads work from Cuba without VPN, uncomment the following together:
+
+1. `build.gradle.kts`: the Crashlytics 3.0.8 and Performance Monitoring 2.0.2 plugin declarations.
+2. `app/build.gradle.kts`: both plugin applications and the `firebase-crashlytics` / `firebase-perf` dependencies.
+3. `AppTelemetry.kt`: the three Firebase imports, the Crashlytics `distribution` custom key, and the complete `startTrace()` function.
+4. `ContactsListScreen.kt`: the `AppTelemetry` import, `loadTrace` creation, and `loadTrace?.stop()` in `finally`.
+
+Sync Gradle, build both distributions, and run the unit tests. On a test device in Cuba without VPN, verify a controlled Crashlytics report and a Performance trace: check successful transport responses and confirm the data in Firebase Console. Recheck Analytics and update both READMEs to reflect the services actually enabled. Re-enabling the Crashlytics plugin also restores release mapping-file uploads.
 
 ---
 
@@ -522,7 +559,7 @@ The `release` build type enables `isMinifyEnabled = true` and `isShrinkResources
 
 The catalog stores icon names as strings, so R8 cannot infer references from `codes.json`. `AndroidIconResolver.kt` maps every catalog icon to a direct Compose icon reference. This avoids reflection and tells R8 which icon accessors to retain. Avoid a broad keep rule for all Material icons because it would retain unused icons and reduce the size savings. An icon missing from the resolver falls back to `Icons.Filled.Circle`; `AndroidIconResolverTest` reads `codes.json` and fails if any catalog icon resolves to that fallback. When adding or changing Android icon identifiers, update the resolver and run the app unit tests.
 
-R8 can change or remove code reached only through reflection, JNI, or external names. New dynamic access needs a narrow keep rule and a test against the minified release build. Crashlytics mapping files are generated and uploaded by the Crashlytics Gradle plugin for minified release builds, keeping obfuscated crash traces readable. Keep the mapping file associated with each distributed APK.
+R8 can change or remove code reached only through reflection, JNI, or external names. New dynamic access needs a narrow keep rule and a test against the minified release build. Keep the R8 mapping file associated with each distributed APK to allow manual deobfuscation of stack traces; mapping files are not uploaded to Crashlytics while its plugin is commented out.
 
 APK size depends on dependencies, resources, tool versions, and build variant. In the local comparison made for v1.0.6, the store APK measured 3.76 MiB and unlocked measured 3.81 MiB, compared with the unminified v1.0.5 APKs at 16.72 MiB and 16.74 MiB. These are observed outputs, not guaranteed future sizes; compare the same variant and output type when reviewing size changes.
 

@@ -6,9 +6,6 @@ import android.os.Looper
 import android.telephony.TelephonyManager
 import com.qvacell.app.model.UssdCode
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 sealed interface UssdCaptureResult {
@@ -19,22 +16,19 @@ sealed interface UssdCaptureResult {
 /**
  * Wraps TelephonyManager.sendUssdRequest (API 26+) — silent capture of a USSD response's reply
  * text, bypassing the system dialer. ETECSA's gateway reliability through this API is unverified
- * (some carriers route the reply as an OS-level dialog the callback never sees). Callers decide
- * whether to surface a dashboard error or fall back to dialing for a manual action.
+ * (some carriers route the reply as an OS-level dialog the callback never sees).
  * Requires CALL_PHONE (already granted for Compras).
  */
 object UssdCaptureService {
     private const val TIMEOUT_MILLIS = 15_000L
 
-    fun requestUssd(
+    suspend fun requestUssd(
         context: Context,
         code: UssdCode,
-        subscriptionId: Int? = null,
-        onResult: (UssdCaptureResult) -> Unit
-    ) {
+        subscriptionId: Int?
+    ): UssdCaptureResult {
         if (!DialService.hasCallPermission(context)) {
-            onResult(UssdCaptureResult.Failure("permission_denied"))
-            return
+            return UssdCaptureResult.Failure("permission_denied")
         }
 
         val baseTelephonyManager = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
@@ -65,20 +59,14 @@ object UssdCaptureService {
                 Handler(Looper.getMainLooper())
             )
         } catch (e: SecurityException) {
-            onResult(UssdCaptureResult.Failure("security_exception"))
-            return
+            return UssdCaptureResult.Failure("security_exception")
         } catch (e: IllegalArgumentException) {
-            onResult(UssdCaptureResult.Failure("invalid_subscription"))
-            return
+            return UssdCaptureResult.Failure("invalid_subscription")
         } catch (e: UnsupportedOperationException) {
-            onResult(UssdCaptureResult.Failure("unsupported"))
-            return
+            return UssdCaptureResult.Failure("unsupported")
         }
 
-        CoroutineScope(Dispatchers.IO).launch {
-            val result = withTimeoutOrNull(TIMEOUT_MILLIS) { deferred.await() }
-                ?: UssdCaptureResult.Failure("timeout")
-            onResult(result)
-        }
+        return withTimeoutOrNull(TIMEOUT_MILLIS) { deferred.await() }
+            ?: UssdCaptureResult.Failure("timeout")
     }
 }

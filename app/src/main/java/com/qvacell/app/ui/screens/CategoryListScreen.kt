@@ -52,6 +52,7 @@ import com.qvacell.app.ui.components.CodeOptionsSheet
 import com.qvacell.app.ui.components.CodeRow
 import com.qvacell.app.ui.components.GroupHeader
 
+import com.qvacell.app.ui.components.RechargeBottomSheet
 import com.qvacell.app.ui.components.SearchableTopAppBar
 import com.qvacell.app.ui.components.SimSelectorIcon
 import com.qvacell.app.ui.components.rememberCodeActionHandler
@@ -63,7 +64,9 @@ fun CategoryListScreen(
     categoryId: String,
     title: String,
     onBack: (() -> Unit)? = null,
-    onNavigateToSms: (() -> Unit)? = null
+    onNavigateToSms: (() -> Unit)? = null,
+    onNavigateToReminders: () -> Unit = {},
+    onNavigateToEvents: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val repository = remember { CatalogRepository(context) }
@@ -82,6 +85,7 @@ fun CategoryListScreen(
     )
 
     var showPurchaseMenu by remember { mutableStateOf(false) }
+    var showRechargeSheet by remember { mutableStateOf(false) }
     var showAdvanceBalanceSheet by remember { mutableStateOf(false) }
     val advanceBalanceCodes = remember {
         listOf("advance-balance-25", "advance-balance-50").mapNotNull { repository.findCodeById(it) }
@@ -125,10 +129,10 @@ fun CategoryListScreen(
                             onDismissRequest = { showPurchaseMenu = false }
                         ) {
                             DropdownMenuItem(
-                                text = { Text(stringResource(R.string.title_sms_services)) },
+                                text = { Text(stringResource(R.string.quick_action_recharge)) },
                                 onClick = {
                                     showPurchaseMenu = false
-                                    onNavigateToSms()
+                                    showRechargeSheet = true
                                 }
                             )
                             if (advanceBalanceCodes.isNotEmpty()) {
@@ -140,6 +144,19 @@ fun CategoryListScreen(
                                     }
                                 )
                             }
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.title_sms_services)) },
+                                onClick = {
+                                    showPurchaseMenu = false
+                                    onNavigateToSms()
+                                }
+                            )
+                            HorizontalDivider()
+                            ReminderAndEventMenuItems(
+                                onDismiss = { showPurchaseMenu = false },
+                                onReminders = onNavigateToReminders,
+                                onEvents = onNavigateToEvents
+                            )
                         }
                     }
                 }
@@ -267,6 +284,10 @@ fun CategoryListScreen(
 
     codeForOptionsSheet?.let { code ->
         CodeOptionsSheet(code = code, onDismiss = { codeForOptionsSheet = null })
+    }
+
+    if (showRechargeSheet) {
+        RechargeBottomSheet(onDismiss = { showRechargeSheet = false })
     }
 
     if (showAdvanceBalanceSheet && advanceBalanceCodes.isNotEmpty()) {

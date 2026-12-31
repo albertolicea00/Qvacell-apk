@@ -43,11 +43,10 @@ import com.qvacell.app.BuildConfig
 import com.qvacell.app.data.CatalogRepository
 import com.qvacell.app.data.SettingsDataStore
 import com.qvacell.app.service.DashboardDataRepository
+import com.qvacell.app.ui.components.rememberCubacelStatus
 import com.qvacell.app.service.DashboardRefreshService
 import com.qvacell.app.service.AppTelemetry
-import com.qvacell.app.ui.components.RechargeBottomSheet
 import com.qvacell.app.ui.components.SimSelectorIcon
-import com.qvacell.app.ui.components.TransferBottomSheet
 import com.qvacell.app.ui.components.hasCellularService
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.delay
@@ -65,13 +64,10 @@ fun HomeQuickActionsScreen(
     val repository = remember { CatalogRepository(context) }
     val settings = remember { SettingsDataStore(context) }
     val dashboardRepository = remember { DashboardDataRepository(context) }
-    val ussdCaptureEnabled by settings.ussdCaptureEnabled.collectAsStateWithLifecycle(initialValue = false)
     val quickActionsStyle by settings.quickActionsStyle.collectAsStateWithLifecycle(initialValue = "filled")
     val cardTapMode by settings.cardTapMode.collectAsStateWithLifecycle(initialValue = "tap_confirm")
     val manualHiddenSections by settings.manualHiddenSections.collectAsStateWithLifecycle(initialValue = emptySet())
 
-    var showTransferSheet by remember { mutableStateOf(false) }
-    var showRechargeSheet by remember { mutableStateOf(false) }
     var showHomeMenu by remember { mutableStateOf(false) }
     var showDynamicDashboard by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(showDynamicDashboard) {
@@ -80,12 +76,14 @@ fun HomeQuickActionsScreen(
     }
     var showUnavailableDialog by remember { mutableStateOf(false) }
 
+    val selectedSimSlot by settings.selectedSimSlot.collectAsStateWithLifecycle(initialValue = -1)
+    val cubacelStatus by rememberCubacelStatus(selectedSimSlot)
     val isRefreshing by DashboardRefreshService.isRefreshing.collectAsState()
 
-    var hasSignal by remember { mutableStateOf(hasCellularService(context)) }
-    LaunchedEffect(Unit) {
+    var hasSignal by remember { mutableStateOf(hasCellularService(context, cubacelStatus.subscriptionId)) }
+    LaunchedEffect(cubacelStatus.subscriptionId) {
         while (true) {
-            hasSignal = hasCellularService(context)
+            hasSignal = hasCellularService(context, cubacelStatus.subscriptionId)
             delay(5000)
         }
     }
@@ -112,7 +110,7 @@ fun HomeQuickActionsScreen(
                         onClick = {
                             DashboardRefreshService.refresh(context, repository, dashboardRepository)
                         },
-                        enabled = !isRefreshing && hasSignal,
+                        enabled = !isRefreshing && hasSignal && !cubacelStatus.blocksDashboardRefresh,
                         modifier = Modifier.size(36.dp)
                     ) {
                         Icon(
@@ -139,24 +137,6 @@ fun HomeQuickActionsScreen(
                         expanded = showHomeMenu,
                         onDismissRequest = { showHomeMenu = false }
                     ) {
-                        if ("transferir" in manualHiddenSections) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.quick_action_transfer)) },
-                                onClick = {
-                                    showHomeMenu = false
-                                    showTransferSheet = true
-                                }
-                            )
-                        }
-                        if ("recargar" in manualHiddenSections) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.quick_action_recharge)) },
-                                onClick = {
-                                    showHomeMenu = false
-                                    showRechargeSheet = true
-                                }
-                            )
-                        }
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.options_friends_plan)) },
                             onClick = {
@@ -164,23 +144,12 @@ fun HomeQuickActionsScreen(
                                 onNavigateToFriendsPlan()
                             }
                         )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.reminders_title)) },
-                            onClick = {
-                                showHomeMenu = false
-                                onNavigateToReminders()
-                            }
+                        ReminderAndEventMenuItems(
+                            onDismiss = { showHomeMenu = false },
+                            onReminders = onNavigateToReminders,
+                            onEvents = onNavigateToEvents
                         )
                         if (BuildConfig.DASHBOARD_CAPTURE_ENABLED) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.title_events)) },
-                                onClick = {
-                                    showHomeMenu = false
-                                    onNavigateToEvents()
-                                }
-                            )
-                        }
-                        if (showDynamicDashboard && BuildConfig.DASHBOARD_CAPTURE_ENABLED) {
                             HorizontalDivider()
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.tab_options)) },
@@ -229,14 +198,11 @@ fun HomeQuickActionsScreen(
                 DynamicDashboardContent(
                     repository = repository,
                     dashboardRepository = dashboardRepository,
-                    ussdCaptureEnabled = ussdCaptureEnabled,
                     cardTapMode = cardTapMode
                 )
             } else {
                 ManualDashboardContent(
                     repository = repository,
-                    dashboardRepository = dashboardRepository,
-                    ussdCaptureEnabled = ussdCaptureEnabled,
                     tileStyle = quickActionsStyle,
                     hiddenSections = manualHiddenSections
                 )
@@ -244,12 +210,6 @@ fun HomeQuickActionsScreen(
         }
     }
 
-    if (showTransferSheet) {
-        TransferBottomSheet(onDismiss = { showTransferSheet = false })
-    }
-    if (showRechargeSheet) {
-        RechargeBottomSheet(onDismiss = { showRechargeSheet = false })
-    }
     if (showUnavailableDialog) {
         AlertDialog(
             onDismissRequest = { showUnavailableDialog = false },

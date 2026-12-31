@@ -36,7 +36,8 @@ fun NationalBonusCard(
     nocturnoExpiry: String = "--",
     hasFetched: Boolean = true,
     lastUpdatedAt: Long? = null,
-    onQuery: (() -> Unit)? = null
+    onQuery: (() -> Unit)? = null,
+    hasExpiredPackage: Boolean = false
 ) {
     val cardShape = RoundedCornerShape(20.dp)
     Card(
@@ -165,7 +166,7 @@ fun NationalBonusCard(
                 }
             }
 
-            TimeAgoText(lastUpdatedAt)
+            TimeAgoText(lastUpdatedAt, hasExpiredPackage = hasExpiredPackage)
         }
     }
 }

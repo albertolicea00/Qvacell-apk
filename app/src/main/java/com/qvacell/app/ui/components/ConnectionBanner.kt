@@ -33,6 +33,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.qvacell.app.R
 import kotlinx.coroutines.delay
 
@@ -58,6 +60,10 @@ fun ConnectionBanner() {
             ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) ==
                 PackageManager.PERMISSION_GRANTED
         )
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        hasPermission = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) ==
+            PackageManager.PERMISSION_GRANTED
     }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -115,11 +121,12 @@ fun ConnectionBanner() {
     }
 }
 
-fun hasCellularService(context: Context): Boolean {
+fun hasCellularService(context: Context, subscriptionId: Int? = null): Boolean {
     val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
     val hasPermission = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) ==
         PackageManager.PERMISSION_GRANTED
-    return readCellularSignalStatus(context, tm, hasPermission).hasService
+    val selectedManager = if (subscriptionId == null) tm else tm?.createForSubscriptionId(subscriptionId)
+    return readCellularSignalStatus(context, selectedManager, hasPermission).hasService
 }
 
 private fun readCellularSignalStatus(

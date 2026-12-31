@@ -27,7 +27,6 @@ class SettingsDataStore(private val context: Context) {
     private val quickPurchaseNoConfirmKey = booleanPreferencesKey("quick_purchase_no_confirm_default")
     private val showNetworkStatusKey = booleanPreferencesKey("show_network_status")
     private val contactCallModeKey = stringPreferencesKey("contact_call_mode")
-    private val ussdCaptureEnabledKey = booleanPreferencesKey("ussd_capture_enabled")
     private val smsCaptureEnabledKey = booleanPreferencesKey("sms_capture_enabled")
     private val smsHistoryEnabledKey = booleanPreferencesKey("sms_history_enabled")
     private val hasRunSmsBackfillKey = booleanPreferencesKey("has_run_sms_backfill")
@@ -38,11 +37,24 @@ class SettingsDataStore(private val context: Context) {
     private val manualHiddenSectionsKey = stringSetPreferencesKey("manual_hidden_sections")
     private val selectedSimSlotKey = intPreferencesKey("selected_sim_slot")
     private val selectedSimSubscriptionIdKey = intPreferencesKey("selected_sim_subscription_id")
+    private val numberRequestedKey = booleanPreferencesKey("sim_number_requested")
     private val simAppearancesKey = stringPreferencesKey("sim_appearances")
     private val simSwitchActionKey = stringPreferencesKey("sim_switch_action")
     private val staleDaysThresholdKey = intPreferencesKey("stale_days_threshold")
     private val autoUpdateCheckKey = stringPreferencesKey("auto_update_check")
     private val lastSuccessfulUpdateCheckAtKey = longPreferencesKey("last_successful_update_check_at")
+
+    /** Ask automatically once, even when multiple SIM cards are displayed. */
+    suspend fun claimNumberPermissionPrompt(): Boolean {
+        var first = false
+        context.dataStore.edit {
+            if (it[numberRequestedKey] != true) {
+                it[numberRequestedKey] = true
+                first = true
+            }
+        }
+        return first
+    }
 
     val themeMode = context.dataStore.data.map {
         ThemeMode.valueOf(it[themeModeKey] ?: ThemeMode.SYSTEM.name)
@@ -70,11 +82,6 @@ class SettingsDataStore(private val context: Context) {
 
     // "dialer" (default) or "direct" for *99 and hidden-number calls from Contacts.
     val contactCallMode = context.dataStore.data.map { it[contactCallModeKey] ?: "dialer" }
-
-    // "Consulta automática de saldo (experimental)" — silent TelephonyManager.sendUssdRequest
-    // capture instead of the plain system-dialer flow. Off by default: ETECSA's gateway
-    // reliability through this API is unverified. Full flavor only (see BuildConfig.DASHBOARD_CAPTURE_ENABLED).
-    val ussdCaptureEnabled = context.dataStore.data.map { it[ussdCaptureEnabledKey] ?: false }
 
     // New ETECSA SMS capture and call-log estimation. Off by default.
     val smsCaptureEnabled = context.dataStore.data.map { it[smsCaptureEnabledKey] ?: false }
@@ -157,10 +164,6 @@ class SettingsDataStore(private val context: Context) {
 
     suspend fun setContactCallMode(mode: String) {
         context.dataStore.edit { it[contactCallModeKey] = mode }
-    }
-
-    suspend fun setUssdCaptureEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[ussdCaptureEnabledKey] = enabled }
     }
 
     suspend fun setSmsCaptureEnabled(enabled: Boolean) {

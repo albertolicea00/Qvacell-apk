@@ -84,6 +84,8 @@ import com.qvacell.app.R
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.core.content.ContextCompat
 import com.qvacell.app.BuildConfig
@@ -96,13 +98,14 @@ import com.qvacell.app.service.UpdateChecker
 import com.qvacell.app.service.UpdateCheckResult
 import com.qvacell.app.service.UpdateInfo
 import com.qvacell.app.service.SimUtils
+import com.qvacell.app.ui.components.rememberSimNumberRequest
 import com.qvacell.app.ui.components.SimSelectorIcon
 import com.qvacell.app.ui.components.ColorWheelPicker
 import com.qvacell.app.ui.components.DialogActionRow
 import com.qvacell.app.ui.components.UpdateAvailableDialog
 import com.qvacell.app.ui.components.SimAppearanceEditor
 import com.qvacell.app.ui.components.SimBadge
-import com.qvacell.app.ui.components.SimCardGlyph
+import com.qvacell.app.ui.components.SimDetailsRow
 import com.qvacell.app.ui.components.rememberCodeActionHandler
 import com.qvacell.app.ui.resolveAndroidIcon
 import com.qvacell.app.ui.navigation.bottomTabs
@@ -169,13 +172,6 @@ fun OptionsScreen(onNavigate: (OptionsDestination) -> Unit) {
     // Persisted (not local @State) so it survives across launches.
     // 5 taps in 3 seconds on the version text toggles unlock / hide.
     val dbSearchUnlocked by settings.debugDatabaseSearchEnabled.collectAsStateWithLifecycle(initialValue = false)
-    val ussdCaptureEnabled by settings.ussdCaptureEnabled.collectAsStateWithLifecycle(initialValue = false)
-
-    val ussdCapturePermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        scope.launch { settings.setUssdCaptureEnabled(granted) }
-    }
 
     val selectedSimSlot by settings.selectedSimSlot.collectAsStateWithLifecycle(initialValue = -1)
     val simAppearances by settings.simAppearances.collectAsStateWithLifecycle(initialValue = emptyMap())
@@ -188,6 +184,11 @@ fun OptionsScreen(onNavigate: (OptionsDestination) -> Unit) {
     var activeSims by remember { mutableStateOf(SimUtils.getActiveSubscriptions(context)) }
     var phoneStateGranted by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED)
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        phoneStateGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) ==
+            PackageManager.PERMISSION_GRANTED
+        activeSims = SimUtils.getActiveSubscriptions(context)
     }
     val phoneStatePermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -468,30 +469,20 @@ fun OptionsScreen(onNavigate: (OptionsDestination) -> Unit) {
                         OptionsDivider()
                     }
                     when {
-                        activeSims.isNotEmpty() -> activeSims.forEachIndexed { index, sim ->
-                            if (index > 0) OptionsDivider()
-                            val appearance = simAppearances[sim.subscriptionId.toString()]
-                            val simName = appearance?.name?.trim()?.takeIf { it.isNotEmpty() }
-                                ?: SimUtils.simLabel(context, sim)
-                            OptionsRow(
-                                headline = stringResource(R.string.sim_named_slot, simName, sim.simSlotIndex + 1),
-                                supporting = stringResource(
-                                    if (appearance?.isCorporate == true) R.string.sim_corporate_line else R.string.sim_personal_line
-                                ),
-                                leadingContent = {
-                                    SimCardGlyph(
-                                        slotIndex = sim.simSlotIndex,
-                                        icon = appearance?.icon ?: "number",
-                                        color = SimUtils.simColor(sim.simSlotIndex, appearance),
-                                        width = 34.dp,
-                                        height = 40.dp
-                                    )
-                                },
-                                onClick = { editingSim = sim }
-                            )
+                        activeSims.isNotEmpty() -> {
+                            val requestNumber = rememberSimNumberRequest()
+                            activeSims.forEachIndexed { index, sim ->
+                                if (index > 0) OptionsDivider()
+                                SimDetailsRow(
+                                    sim = sim,
+                                    appearance = simAppearances[sim.subscriptionId.toString()],
+                                    onRequestNumber = requestNumber,
+                                    modifier = Modifier.clickable { editingSim = sim }
+                                )
+                            }
                         }
                         !phoneStateGranted -> OptionsRow(
-                            headline = stringResource(R.string.options_sim_type),
+                            headline = stringResource(R.string.onboarding_sim_detect),
                             supporting = stringResource(R.string.onboarding_sim_permission),
                             icon = Icons.Filled.SimCard,
                             onClick = { phoneStatePermissionLauncher.launch(Manifest.permission.READ_PHONE_STATE) }

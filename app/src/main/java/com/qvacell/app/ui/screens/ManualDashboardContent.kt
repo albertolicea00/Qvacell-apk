@@ -65,8 +65,6 @@ import com.qvacell.app.R
 import com.qvacell.app.data.CatalogRepository
 import com.qvacell.app.model.CubanPhoneNumber
 import com.qvacell.app.model.UssdCode
-import com.qvacell.app.service.DashboardCapture
-import com.qvacell.app.service.DashboardDataRepository
 import com.qvacell.app.service.TransferPinStore
 import com.qvacell.app.ui.components.CodeRow
 import com.qvacell.app.ui.components.rememberDirectDialAction
@@ -93,8 +91,6 @@ private val TILE_MIN = 44.dp
 @Composable
 fun ManualDashboardContent(
     repository: CatalogRepository,
-    dashboardRepository: DashboardDataRepository,
-    ussdCaptureEnabled: Boolean,
     tileStyle: String = "filled",
     hiddenSections: Set<String> = emptySet()
 ) {
@@ -162,9 +158,7 @@ fun ManualDashboardContent(
                         resolvedTiles.forEachIndexed { index, (_, code) ->
                             CodeRow(
                                 code = code,
-                                onClick = {
-                                    DashboardCapture.captureOrDial(context, code, dashboardRepository, ussdCaptureEnabled)
-                                },
+                                onClick = { dialDirect(code.resolvedCode()) },
                                 contactStyle = true,
                                 showDescription = true,
                                 plainPrice = true
@@ -191,11 +185,7 @@ fun ManualDashboardContent(
                                             label = stringResource(tile.labelRes),
                                             size = tileSize,
                                             outline = tileStyle == "outline",
-                                            onClick = {
-                                                DashboardCapture.captureOrDial(
-                                                    context, code, dashboardRepository, ussdCaptureEnabled
-                                                )
-                                            }
+                                            onClick = { dialDirect(code.resolvedCode()) }
                                         )
                                     }
                                     repeat(TILE_COLUMNS - row.size) {

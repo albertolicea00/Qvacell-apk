@@ -51,19 +51,23 @@ import com.qvacell.app.data.CatalogRepository
 import com.qvacell.app.R
 import com.qvacell.app.data.FieldTypes
 import com.qvacell.app.model.DashboardValueSnapshot
+import com.qvacell.app.model.UssdCode
 import com.qvacell.app.service.DashboardDataRepository
 import com.qvacell.app.service.DashboardRefreshService
 import com.qvacell.app.service.SimUtils
 import java.text.DecimalFormat
 import java.text.SimpleDateFormat
-import java.time.LocalDate
+import java.time.Instant
+import java.time.ZoneId
 import java.util.Date
 import java.util.Locale
 import com.qvacell.app.ui.components.LocalStaleDaysThreshold
 import com.qvacell.app.ui.components.formatSpanishDate
-import com.qvacell.app.ui.components.hasCellularService
+import com.qvacell.app.ui.components.rememberCubacelStatus
 import com.qvacell.app.data.SettingsDataStore
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qvacell.app.ui.components.CorporateBalanceCard
 import com.qvacell.app.ui.components.DataUsageCard
@@ -81,19 +85,18 @@ import androidx.compose.ui.res.stringResource
 fun DynamicDashboardContent(
     repository: CatalogRepository,
     dashboardRepository: DashboardDataRepository,
-    ussdCaptureEnabled: Boolean,
     cardTapMode: String
 ) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
-    val catalogRepository = remember { repository }
     val settings = remember { SettingsDataStore(context) }
     val simPreferences by settings.simSelectorPreferences.collectAsStateWithLifecycle(initialValue = null)
     if (simPreferences == null) {
         DashboardSwitchLoadingSkeleton(isCorporate = null)
         return
     }
-    val line = remember(simPreferences) {
+    val cubacelStatus by rememberCubacelStatus(simPreferences!!.selectedSlot)
+    val line = remember(simPreferences, cubacelStatus) {
         SimUtils.resolveDashboardLine(context, simPreferences!!.selectedSlot, simPreferences!!.appearances)
     }
     val isRefreshing by DashboardRefreshService.isRefreshing.collectAsState()
@@ -123,29 +126,29 @@ fun DynamicDashboardContent(
         return
     }
 
-    var pendingAction by remember { mutableStateOf<Triple<String, String, () -> Unit>?>(null) }
+    var pendingQuery by remember(line) { mutableStateOf<UssdCode?>(null) }
 
     val staleDays by settings.staleDaysThreshold.collectAsStateWithLifecycle(initialValue = 14)
     val loadingStyle by settings.dashboardLoadingStyle.collectAsStateWithLifecycle(initialValue = "sweep")
 
-    var hasSignal by remember { mutableStateOf(hasCellularService(context)) }
+    var now by remember { mutableStateOf(Instant.now()) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        now = Instant.now()
+    }
     LaunchedEffect(Unit) {
         while (true) {
-            hasSignal = hasCellularService(context)
+            now = Instant.now()
             delay(5000)
         }
     }
 
     fun requestQuery(codeId: String) {
-        if (!hasSignal || line.needsSelection) return
-        val code = catalogRepository.findCodeById(codeId) ?: return
-        val needsConfirm = cardTapMode == "tap_confirm" || cardTapMode == "long_confirm"
-        if (needsConfirm) {
-            pendingAction = Triple(code.title.value, code.details.value) {
-                DashboardRefreshService.refreshCode(context, code, dashboardRepository)
-            }
+        if (isRefreshing || currentCodeId != null) return
+        val code = repository.findCodeById(codeId) ?: return
+        if (cardTapMode == "tap_confirm" || cardTapMode == "long_confirm") {
+            pendingQuery = code
         } else {
-            DashboardRefreshService.refreshCode(context, code, dashboardRepository)
+            DashboardRefreshService.refreshCode(context, code, line, dashboardRepository)
         }
     }
 
@@ -158,12 +161,12 @@ fun DynamicDashboardContent(
     ) {
     PullToRefreshBox(
         isRefreshing = isRefreshing,
-        onRefresh = { if (hasSignal) DashboardRefreshService.refresh(context, catalogRepository, dashboardRepository) },
+        onRefresh = { DashboardRefreshService.refresh(context, repository, dashboardRepository) },
         modifier = Modifier.fillMaxSize(),
         state = pullState,
         indicator = {}
     ) {
-        val activePull = pullState.distanceFraction > 0f && !isRefreshing && hasSignal
+        val activePull = pullState.distanceFraction > 0f && !isRefreshing
         val pullOffset = if (activePull) (pullState.distanceFraction * 60).coerceAtMost(60f) else 0f
 
         Box(modifier = Modifier.fillMaxSize()) {
@@ -268,65 +271,94 @@ fun DynamicDashboardContent(
                 }
             }
             if (!line.isCorporate) {
-                val mainBalanceFetched = values[FieldTypes.MAIN_BALANCE]?.capturedAt != null
+                val mainCheckedAt = values[FieldTypes.MAIN_BALANCE]?.capturedAt
+                val zone = ZoneId.systemDefault()
+                val today = now.atZone(zone).toLocalDate()
+                val voice = values[FieldTypes.VOICE_MINUTES_REMAINING]
+                val sms = values[FieldTypes.SMS_COUNT_REMAINING]
+                val voiceExpiry = voice.expiryFrom(values[FieldTypes.VOICE_DAYS_REMAINING], zone)
+                val smsExpiry = sms.expiryFrom(values[FieldTypes.SMS_DAYS_REMAINING], zone)
+                val voiceExpired = voiceExpiry.hasExpiredBy(today)
+                val smsExpired = smsExpiry.hasExpiredBy(today)
+                val voiceCheckedAt = listOfNotNull(
+                    voice?.capturedAt, values[FieldTypes.VOICE_PLAN_ACTIVE]?.capturedAt, mainCheckedAt
+                ).maxOrNull()
+                val smsCheckedAt = listOfNotNull(
+                    sms?.capturedAt, values[FieldTypes.SMS_PLAN_ACTIVE]?.capturedAt, mainCheckedAt
+                ).maxOrNull()
                 VoiceSmsRow(
-                    voiceDaysRemaining = values[FieldTypes.VOICE_DAYS_REMAINING]?.numericValue
-                        ?.let { "${it.toInt()}d" } ?: "--",
-                    voiceDuration = values[FieldTypes.VOICE_MINUTES_REMAINING]?.textValue ?: "--",
-                    smsDaysRemaining = values[FieldTypes.SMS_DAYS_REMAINING]?.numericValue
-                        ?.let { "${it.toInt()}d" } ?: "--",
-                    smsCount = values[FieldTypes.SMS_COUNT_REMAINING]?.numericValue
+                    voiceDaysRemaining = voiceExpiry.daysLeft(today)?.let { "${it}d" } ?: "--",
+                    voiceDuration = voice.takeUnless { voiceExpired }?.textValue ?: "--",
+                    smsDaysRemaining = smsExpiry.daysLeft(today)?.let { "${it}d" } ?: "--",
+                    smsCount = sms.takeUnless { smsExpired }?.numericValue
                         ?.let { DecimalFormat("#,###").format(it.toInt()) } ?: "--",
-                    voiceHasFetched = values[FieldTypes.VOICE_MINUTES_REMAINING]?.capturedAt != null || mainBalanceFetched,
-                    smsHasFetched = values[FieldTypes.SMS_COUNT_REMAINING]?.capturedAt != null || mainBalanceFetched,
-                    voiceLastUpdatedAt = values[FieldTypes.VOICE_MINUTES_REMAINING]?.capturedAt
-                        ?: values[FieldTypes.MAIN_BALANCE]?.capturedAt,
-                    smsLastUpdatedAt = values[FieldTypes.SMS_COUNT_REMAINING]?.capturedAt
-                        ?: values[FieldTypes.MAIN_BALANCE]?.capturedAt,
+                    voiceHasFetched = voiceCheckedAt != null,
+                    smsHasFetched = smsCheckedAt != null,
+                    voiceLastUpdatedAt = voiceCheckedAt,
+                    smsLastUpdatedAt = smsCheckedAt,
                     voiceIsLoading = currentCodeId == "voice-balance",
                     smsIsLoading = currentCodeId == "sms-balance",
                     onVoiceQuery = { requestQuery("voice-balance") },
-                    onSmsQuery = { requestQuery("sms-balance") }
+                    onSmsQuery = { requestQuery("sms-balance") },
+                    voiceExpired = voiceExpired,
+                    smsExpired = smsExpired
                 )
+                val data = values[FieldTypes.DATA_DATOS_MB]
+                val daily = values[FieldTypes.DATA_DIARIA_MB]
+                val todus = values[FieldTypes.DATA_TODUS_MB]
+                val dataExpiry = data.expiryFrom(values[FieldTypes.DATA_DATOS_DAYS], zone)
+                val todusExpiry = todus.expiryFrom(values[FieldTypes.DATA_TODUS_DAYS], zone)
+                val dailyExpiry = daily.dailyExpiry()
+                val dataExpired = dataExpiry.hasExpiredBy(today)
+                val todusExpired = todusExpiry.hasExpiredBy(today)
+                val dailyExpired = dailyExpiry.hasExpiredBy(now)
+                val dataCheckedAt = listOfNotNull(
+                    values[FieldTypes.DATA_TARIFF_ACTIVE]?.capturedAt,
+                    values[FieldTypes.DATA_PLAN_ACTIVE]?.capturedAt,
+                    data?.capturedAt,
+                    daily?.capturedAt,
+                    todus?.capturedAt,
+                    mainCheckedAt
+                ).maxOrNull()
                 LoadingCardBorder(isLoading = currentCodeId == "data-plan") {
-                DataUsageCard(
-                    daysRemaining = values[FieldTypes.DATA_DATOS_DAYS]?.numericValue
-                        ?.let { "${it.toInt()} días restantes" } ?: "--",
-                    packageGb = values[FieldTypes.DATA_DATOS_MB]?.numericValue
-                        ?.let { DecimalFormat("0.00").format(it / 1024.0) } ?: "--",
-                    tariffStatus = if (values[FieldTypes.DATA_TARIFF_ACTIVE]?.numericValue == 1.0) "Activa" else "No Activa",
-                    diariaMb = values[FieldTypes.DATA_DIARIA_MB]?.numericValue
-                        ?.let { formatAmount(it) } ?: "--",
-                    diariaExpiry = if (values[FieldTypes.DATA_DIARIA_ACTIVE]?.numericValue == 1.0)
-                        formatSpanishDate(LocalDate.now().plusDays(1)) else "--",
-                    datosExpiry = values[FieldTypes.DATA_DATOS_DAYS]?.numericValue
-                        ?.let { formatSpanishDate(LocalDate.now().plusDays(it.toLong())) } ?: "--",
-                    todusMb = values[FieldTypes.DATA_TODUS_MB]?.numericValue
-                        ?.let { formatAmount(it) } ?: "--",
-                    todusExpiry = values[FieldTypes.DATA_TODUS_DAYS]?.numericValue
-                        ?.let { formatSpanishDate(LocalDate.now().plusDays(it.toLong())) } ?: "--",
-                    hasFetched = values[FieldTypes.DATA_TARIFF_ACTIVE]?.capturedAt != null || mainBalanceFetched,
-                    lastUpdatedAt = values[FieldTypes.DATA_TARIFF_ACTIVE]?.capturedAt
-                        ?: values[FieldTypes.MAIN_BALANCE]?.capturedAt,
-                    onQuery = { requestQuery("data-plan") }
-                )
+                    DataUsageCard(
+                        daysRemaining = dataExpiry.daysLeft(today)?.let { "$it días restantes" } ?: "--",
+                        packageGb = data.takeUnless { dataExpired }?.numericValue
+                            ?.let { DecimalFormat("0.00").format(it / 1024.0) } ?: "--",
+                        tariffStatus = if (values[FieldTypes.DATA_TARIFF_ACTIVE]?.numericValue == 1.0) "Activa" else "No Activa",
+                        diariaMb = formatAmount(daily.takeUnless { dailyExpired }?.numericValue),
+                        diariaExpiry = dailyExpiry?.atZone(zone)?.toLocalDate()
+                            ?.let { formatSpanishDate(it) } ?: "--",
+                        datosExpiry = dataExpiry?.let { formatSpanishDate(it) } ?: "--",
+                        todusMb = formatAmount(todus.takeUnless { todusExpired }?.numericValue),
+                        todusExpiry = todusExpiry?.let { formatSpanishDate(it) } ?: "--",
+                        hasFetched = dataCheckedAt != null,
+                        lastUpdatedAt = dataCheckedAt,
+                        onQuery = { requestQuery("data-plan") },
+                        hasExpiredPackage = dataExpired || dailyExpired || todusExpired
+                    )
                 }
+                val bonusExpiry = values[FieldTypes.BONUS_DATOS_CU_EXPIRY].recordedBonusExpiry()
+                val nightExpiry = values[FieldTypes.BONUS_DATOS_NOCTURNO_EXPIRY].recordedBonusExpiry()
+                val bonusExpired = bonusExpiry.hasExpiredBy(today)
+                val nightExpired = nightExpiry.hasExpiredBy(today)
+                val activeBonusExpiry = bonusExpiry.takeUnless { bonusExpired }
+                val activeNightExpiry = nightExpiry.takeUnless { nightExpired }
                 LoadingCardBorder(isLoading = currentCodeId == "bonus-usd-plans") {
-                NationalBonusCard(
-                    amount = values[FieldTypes.BONUS_DATOS_CU_MB]?.let {
-                        formatAmount(it.numericValue) + " " + (it.unit ?: "MB")
-                    } ?: "--",
-                    expiry = values[FieldTypes.BONUS_DATOS_CU_EXPIRY]?.dateValue
-                        ?.let { "Vence ${formatDate(it)}" } ?: "--",
-                    nocturnoStatus = if (values[FieldTypes.BONUS_DATOS_NOCTURNO_EXPIRY]?.dateValue != null) "Activo" else "No Disponible",
-                    nocturnoExpiry = values[FieldTypes.BONUS_DATOS_NOCTURNO_EXPIRY]?.dateValue
-                        ?.let { formatDate(it) } ?: "--",
-                    hasFetched = (values[FieldTypes.BONUS_ACTIVE]?.capturedAt
-                        ?: values[FieldTypes.BONUS_DATOS_CU_MB]?.capturedAt) != null,
-                    lastUpdatedAt = values[FieldTypes.BONUS_ACTIVE]?.capturedAt
-                        ?: values[FieldTypes.BONUS_DATOS_CU_MB]?.capturedAt,
-                    onQuery = { requestQuery("bonus-usd-plans") }
-                )
+                    NationalBonusCard(
+                        amount = values[FieldTypes.BONUS_DATOS_CU_MB]?.takeIf { activeBonusExpiry != null }?.let {
+                            formatAmount(it.numericValue) + " " + (it.unit ?: "MB")
+                        } ?: "--",
+                        expiry = activeBonusExpiry?.let { "Vence ${formatSpanishDate(it)}" } ?: "--",
+                        nocturnoStatus = if (activeNightExpiry != null) "Activo" else "No Disponible",
+                        nocturnoExpiry = activeNightExpiry?.let { formatSpanishDate(it) } ?: "--",
+                        hasFetched = (values[FieldTypes.BONUS_ACTIVE]?.capturedAt
+                            ?: values[FieldTypes.BONUS_DATOS_CU_MB]?.capturedAt) != null,
+                        lastUpdatedAt = values[FieldTypes.BONUS_ACTIVE]?.capturedAt
+                            ?: values[FieldTypes.BONUS_DATOS_CU_MB]?.capturedAt,
+                        onQuery = { requestQuery("bonus-usd-plans") },
+                        hasExpiredPackage = bonusExpired || nightExpired
+                    )
                 }
             }
         }
@@ -334,24 +366,24 @@ fun DynamicDashboardContent(
     }
     }
 
-    pendingAction?.let { (title, details, action) ->
+    pendingQuery?.let { code ->
         AlertDialog(
-            onDismissRequest = { pendingAction = null },
-            title = { Text(title) },
-            text = { Text(details) },
+            onDismissRequest = { pendingQuery = null },
+            title = { Text(code.title.value) },
+            text = { Text(code.details.value) },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        pendingAction = null
-                        action()
+                        pendingQuery = null
+                        DashboardRefreshService.refreshCode(context, code, line, dashboardRepository)
                     }
                 ) {
-                    Text("Aceptar")
+                    Text(stringResource(R.string.action_accept))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingAction = null }) {
-                    Text("Cancelar")
+                TextButton(onClick = { pendingQuery = null }) {
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )

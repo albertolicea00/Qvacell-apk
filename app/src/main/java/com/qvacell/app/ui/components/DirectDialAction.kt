@@ -15,31 +15,43 @@ import com.qvacell.app.data.SettingsDataStore
 import com.qvacell.app.R
 import com.qvacell.app.service.DialService
 
-/** Calls directly after CALL_PHONE is granted, without opening the dialer. */
+/** Runs a phone action after CALL_PHONE is granted. */
 @Composable
-fun rememberDirectDialAction(onDialed: () -> Unit = {}): (String) -> Unit {
+fun rememberPhonePermissionAction(): (() -> Unit) -> Unit {
     val context = LocalContext.current
-    var pendingCode by remember { mutableStateOf<String?>(null) }
+    var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        pendingCode?.let { code ->
+        val action = pendingAction
+        pendingAction = null
+        if (action != null) {
             if (granted) {
-                DialService.dialDirect(context, code)
-                onDialed()
+                action()
             } else {
                 Toast.makeText(context, context.getString(R.string.dial_permission_required), Toast.LENGTH_SHORT).show()
             }
         }
-        pendingCode = null
     }
-    return { code ->
+    return { action ->
         if (DialService.hasCallPermission(context)) {
+            action()
+        } else if (pendingAction == null) {
+            pendingAction = action
+            permissionLauncher.launch(Manifest.permission.CALL_PHONE)
+        }
+    }
+}
+
+/** Calls directly after CALL_PHONE is granted. */
+@Composable
+fun rememberDirectDialAction(onDialed: () -> Unit = {}): (String) -> Unit {
+    val context = LocalContext.current
+    val withPhonePermission = rememberPhonePermissionAction()
+    return { code ->
+        withPhonePermission {
             DialService.dialDirect(context, code)
             onDialed()
-        } else {
-            pendingCode = code
-            permissionLauncher.launch(Manifest.permission.CALL_PHONE)
         }
     }
 }

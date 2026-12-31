@@ -18,6 +18,12 @@ interface DashboardValueSnapshotDao {
     @Query("SELECT * FROM dashboard_value_snapshots WHERE fieldType = :fieldType ORDER BY capturedAt ASC")
     fun observeHistory(fieldType: String): Flow<List<DashboardValueSnapshot>>
 
+    @Query("SELECT * FROM dashboard_value_snapshots")
+    fun observeAll(): Flow<List<DashboardValueSnapshot>>
+
+    @Query("SELECT * FROM dashboard_value_snapshots")
+    suspend fun getAll(): List<DashboardValueSnapshot>
+
     // Grouped by MAX(capturedAt), not MAX(id): historical SMS backfill inserts old rows AFTER
     // (with a higher id than) a real-time capture that already exists, which would make MAX(id)
     // wrongly surface the older backfilled row as "latest".
