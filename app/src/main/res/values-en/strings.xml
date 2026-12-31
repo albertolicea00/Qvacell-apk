@@ -743,6 +743,10 @@
     <string name="sim_custom_name">Name</string>
     <string name="sim_custom_color">Color</string>
     <string name="sim_custom_icon">Icon</string>
+    <string name="sim_details_slot">SIM %1$d</string>
+    <string name="sim_physical">Physical SIM</string>
+    <string name="sim_show_number">Show number</string>
+    <string name="sim_number_unavailable">Number unavailable</string>
     <string name="sim_corporate_line">Corporate</string>
     <string name="sim_personal_line">Personal</string>
     <string name="sim_line_type">Line type</string>

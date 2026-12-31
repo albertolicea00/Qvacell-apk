@@ -85,6 +85,8 @@ import com.qvacell.app.data.SimAppearance
 import com.qvacell.app.service.DialService
 import com.qvacell.app.service.OnboardingDataPrefetch
 import com.qvacell.app.service.SimUtils
+import com.qvacell.app.ui.components.SimDetailsRow
+import com.qvacell.app.ui.components.rememberSimNumberRequest
 import kotlinx.coroutines.launch
 
 private sealed class OnboardingPage {
@@ -166,10 +168,7 @@ fun OnboardingScreen(onComplete: () -> Unit, onSkipTour: (() -> Unit)? = null) {
                                 ?: return@launch
                             settings.setSimAppearance(
                                 sim.subscriptionId,
-                                (existing ?: SimAppearance()).copy(
-                                    isCorporate = isCorporate,
-                                    icon = if (isCorporate) "work" else "home"
-                                )
+                                (existing ?: SimAppearance()).copy(isCorporate = isCorporate)
                             )
                         }
                     }
@@ -571,6 +570,7 @@ private fun SimSetupPage(
     onNext: () -> Unit
 ) {
     val context = LocalContext.current
+    val requestNumber = rememberSimNumberRequest()
     val effectiveSlot = SimUtils.resolveSelectedSlot(context, selectedSlot)
     val canContinue = effectiveSlot >= 0 && sims.all {
         it.subscriptionId in lineTypes || it.subscriptionId.toString() in appearances
@@ -584,7 +584,6 @@ private fun SimSetupPage(
                 val appearance = appearances[sim.subscriptionId.toString()]
                 val isCorporate = lineTypes[sim.subscriptionId] ?: appearance?.isCorporate
                 val isPrimary = effectiveSlot == sim.simSlotIndex
-                val phoneNumber = SimUtils.getPhoneNumber(context, sim)
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -600,26 +599,15 @@ private fun SimSetupPage(
                         else MaterialTheme.colorScheme.surface
                     )
                 ) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                            Icon(
-                                Icons.Filled.SimCard,
-                                contentDescription = null,
-                                tint = SimUtils.simColor(sim.simSlotIndex, appearance),
-                                modifier = Modifier.size(40.dp)
-                            )
-                            Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-                                Text(
-                                    SimUtils.simLabel(sim, appearance),
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                                phoneNumber?.let {
-                                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                        }
+                    SimDetailsRow(
+                        sim = sim,
+                        appearance = appearance,
+                        onRequestNumber = requestNumber,
+                        isCorporate = isCorporate
+                    )
+                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(0.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {

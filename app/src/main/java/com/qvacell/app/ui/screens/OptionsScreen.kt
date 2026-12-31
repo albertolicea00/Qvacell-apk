@@ -98,13 +98,14 @@ import com.qvacell.app.service.UpdateChecker
 import com.qvacell.app.service.UpdateCheckResult
 import com.qvacell.app.service.UpdateInfo
 import com.qvacell.app.service.SimUtils
+import com.qvacell.app.ui.components.rememberSimNumberRequest
 import com.qvacell.app.ui.components.SimSelectorIcon
 import com.qvacell.app.ui.components.ColorWheelPicker
 import com.qvacell.app.ui.components.DialogActionRow
 import com.qvacell.app.ui.components.UpdateAvailableDialog
 import com.qvacell.app.ui.components.SimAppearanceEditor
 import com.qvacell.app.ui.components.SimBadge
-import com.qvacell.app.ui.components.SimCardGlyph
+import com.qvacell.app.ui.components.SimDetailsRow
 import com.qvacell.app.ui.components.rememberCodeActionHandler
 import com.qvacell.app.ui.resolveAndroidIcon
 import com.qvacell.app.ui.navigation.bottomTabs
@@ -468,27 +469,17 @@ fun OptionsScreen(onNavigate: (OptionsDestination) -> Unit) {
                         OptionsDivider()
                     }
                     when {
-                        activeSims.isNotEmpty() -> activeSims.forEachIndexed { index, sim ->
-                            if (index > 0) OptionsDivider()
-                            val appearance = simAppearances[sim.subscriptionId.toString()]
-                            val simName = appearance?.name?.trim()?.takeIf { it.isNotEmpty() }
-                                ?: SimUtils.simLabel(context, sim)
-                            OptionsRow(
-                                headline = stringResource(R.string.sim_named_slot, simName, sim.simSlotIndex + 1),
-                                supporting = stringResource(
-                                    if (appearance?.isCorporate == true) R.string.sim_corporate_line else R.string.sim_personal_line
-                                ),
-                                leadingContent = {
-                                    SimCardGlyph(
-                                        slotIndex = sim.simSlotIndex,
-                                        icon = appearance?.icon ?: "number",
-                                        color = SimUtils.simColor(sim.simSlotIndex, appearance),
-                                        width = 34.dp,
-                                        height = 40.dp
-                                    )
-                                },
-                                onClick = { editingSim = sim }
-                            )
+                        activeSims.isNotEmpty() -> {
+                            val requestNumber = rememberSimNumberRequest()
+                            activeSims.forEachIndexed { index, sim ->
+                                if (index > 0) OptionsDivider()
+                                SimDetailsRow(
+                                    sim = sim,
+                                    appearance = simAppearances[sim.subscriptionId.toString()],
+                                    onRequestNumber = requestNumber,
+                                    modifier = Modifier.clickable { editingSim = sim }
+                                )
+                            }
                         }
                         !phoneStateGranted -> OptionsRow(
                             headline = stringResource(R.string.onboarding_sim_detect),
