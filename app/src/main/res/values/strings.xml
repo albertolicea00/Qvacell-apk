@@ -445,7 +445,7 @@
     <string name="onboarding_home_subtitle">Acceso rápido a los servicios más usados</string>
     <string name="onboarding_home_bullet1">Recargas y paquetes en un toque</string>
     <string name="onboarding_home_bullet2">Dashboard Dinámico desde la barra superior</string>
-    <string name="onboarding_home_bullet3">Consultas USSD sin salir de la app</string>
+    <string name="onboarding_home_bullet3">Marcación directa de consultas USSD</string>
     <string name="onboarding_purchases_title">Compras</string>
     <string name="onboarding_purchases_subtitle">Todos los paquetes y servicios ETECSA</string>
     <string name="onboarding_purchases_bullet1">Paquetes de datos, Nauta, voz y combinados</string>
@@ -527,7 +527,6 @@
 
     <!-- Dashboard Tiles -->
     <string name="dashboard_consultas">CONSULTAS</string>
-    <string name="inquiry_in_progress">Hay una consulta en curso.</string>
     <string name="dashboard_tile_balance">Saldo</string>
     <string name="dashboard_tile_limit">Límite</string>
     <string name="dashboard_tile_corp">Corp</string>
@@ -592,7 +591,7 @@
     <string name="dashboard_help_status_desc">“No consultado” significa que aún no hay una respuesta guardada; “sin paquete” significa que la consulta respondió pero no encontró uno activo. La fecha indica cuándo se obtuvo el dato. Los colores ayudan a distinguir la información reciente de la antigua.</string>
     <string name="dashboard_help_capture_title">Captura y permisos</string>
     <string name="dashboard_help_ussd_capture_title">Consultas desde Marcación Rápida</string>
-    <string name="dashboard_help_ussd_capture_desc">Las consultas de Inicio muestran la respuesta USSD y guardan los datos que reconoce el Dashboard Dinámico. Se requiere permiso para realizar llamadas.</string>
+    <string name="dashboard_help_ussd_capture_desc">Al tocar una consulta, el teléfono marca el código USSD y muestra la respuesta del operador. Se requiere permiso para realizar llamadas.</string>
     <string name="dashboard_help_sms_capture_title">SMS e información estimada</string>
     <string name="dashboard_help_sms_capture_desc">“Detectar nuevos SMS” procesa mensajes de ETECSA que lleguen después de activarlo. “Leer historial de SMS” importa mensajes anteriores una sola vez y requiere acceso a SMS. Si también permites acceso al registro de llamadas, Qvacell puede estimar llamadas, minutos y SMS enviados; esas cifras son aproximadas. Ambas opciones de captura empiezan desactivadas.</string>
     <string name="dashboard_help_storage_title">Datos guardados</string>
@@ -744,6 +743,10 @@
     <string name="sim_custom_name">Nombre</string>
     <string name="sim_custom_color">Color</string>
     <string name="sim_custom_icon">Icono</string>
+    <string name="sim_details_slot">SIM %1$d</string>
+    <string name="sim_physical">SIM física</string>
+    <string name="sim_show_number">Mostrar número</string>
+    <string name="sim_number_unavailable">Número no disponible</string>
     <string name="sim_corporate_line">Corporativa</string>
     <string name="sim_personal_line">Personal</string>
     <string name="sim_line_type">Tipo de línea</string>
@@ -797,6 +800,7 @@
     <string name="sim_cubacel_missing">No se detecta ninguna SIM activa. Los códigos USSD de Qvacell requieren una SIM Cubacel.</string>
     <string name="sim_cubacel_unsupported">La SIM seleccionada no es de Cubacel. Los códigos USSD de Qvacell están diseñados para Cubacel.</string>
     <string name="sim_cubacel_unknown">No se pudo identificar el operador de la SIM seleccionada. Los códigos USSD de Qvacell están diseñados para Cubacel.</string>
+    <string name="phone_permission_settings">Abrir Permisos → Teléfono</string>
     <string name="sim_cubacel_permission">Permite el acceso al estado del teléfono para verificar si la SIM seleccionada es de Cubacel.</string>
     <string name="usage_experiment">Llamadas salientes · Experimental</string>
     <string name="usage_description">Resta la duración de llamadas a móviles cubanos desde la última consulta.</string>
