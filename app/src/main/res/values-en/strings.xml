@@ -445,7 +445,7 @@
     <string name="onboarding_home_subtitle">Quick access to most used services</string>
     <string name="onboarding_home_bullet1">Recharges and packages in one tap</string>
     <string name="onboarding_home_bullet2">Dynamic Dashboard from top bar</string>
-    <string name="onboarding_home_bullet3">USSD inquiries without leaving the app</string>
+    <string name="onboarding_home_bullet3">Direct dialing for USSD inquiries</string>
     <string name="onboarding_purchases_title">Purchases</string>
     <string name="onboarding_purchases_subtitle">All ETECSA packages and services</string>
     <string name="onboarding_purchases_bullet1">Data, Nauta, voice, and combo packages</string>
@@ -527,7 +527,6 @@
 
     <!-- Dashboard Tiles -->
     <string name="dashboard_consultas">INQUIRIES</string>
-    <string name="inquiry_in_progress">An inquiry is already in progress.</string>
     <string name="dashboard_tile_balance">Balance</string>
     <string name="dashboard_tile_limit">Limit</string>
     <string name="dashboard_tile_corp">Corp</string>
@@ -592,7 +591,7 @@
     <string name="dashboard_help_status_desc">“Not checked” means no response has been saved yet; “no plan” means the inquiry replied but found no active package. The timestamp shows when the data was received. Colors help distinguish recent data from older data.</string>
     <string name="dashboard_help_capture_title">Capture and permissions</string>
     <string name="dashboard_help_ussd_capture_title">Inquiries from Quick Dial</string>
-    <string name="dashboard_help_ussd_capture_desc">Home inquiries display the USSD reply and save readings the Dynamic Dashboard recognizes. Phone call permission is required.</string>
+    <string name="dashboard_help_ussd_capture_desc">Tap an inquiry to dial its USSD code and see the carrier’s reply. Phone call permission is required.</string>
     <string name="dashboard_help_sms_capture_title">SMS and estimated usage</string>
     <string name="dashboard_help_sms_capture_desc">“Detect new SMS” processes ETECSA messages received after enabling it. “Read SMS history” imports earlier messages once and needs SMS access. If you also allow call log access, Qvacell can estimate calls, minutes, and sent SMS; these figures are approximate. Both capture options start disabled.</string>
     <string name="dashboard_help_storage_title">Saved data</string>

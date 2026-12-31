@@ -2,91 +2,10 @@ package com.qvacell.app.service
 
 import android.content.Context
 import android.provider.Telephony
-import android.util.Log
-import com.qvacell.app.R
-import com.qvacell.app.data.SettingsDataStore
-import com.qvacell.app.model.UssdCode
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/**
- * Full/sideload-flavor implementation — same package + object name + function signatures as the
- * play-flavor stand-in in app/src/play, so app/src/main call sites compile against either flavor
- * without any shared interface. This is the single seam between the capture mechanism and the
- * rest of the app.
- */
 object DashboardCapture {
-
-    /** Shows the carrier reply for manual inquiries and stores readings supported by the dashboard. */
-    fun runInquiry(
-        context: Context,
-        code: UssdCode,
-        repository: DashboardDataRepository,
-        onResult: (String) -> Unit
-    ) {
-        if (DashboardRefreshService.currentCodeId.value != null || DashboardRefreshService.isRefreshing.value) {
-            onResult(context.getString(R.string.inquiry_in_progress))
-            return
-        }
-        val appContext = context.applicationContext
-        DashboardRefreshService.setCurrentCode(code.id)
-        CoroutineScope(Dispatchers.Main).launch {
-            val reply = try {
-                withContext(Dispatchers.IO) {
-                    captureInquiry(appContext, code, repository)
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e("DashboardCapture", "Manual USSD query failed", e)
-                appContext.getString(R.string.dashboard_refresh_ussd_failed)
-            } finally {
-                DashboardRefreshService.setCurrentCode(null)
-            }
-            onResult(reply)
-        }
-    }
-
-    private suspend fun captureInquiry(
-        context: Context,
-        code: UssdCode,
-        repository: DashboardDataRepository
-    ): String {
-        val preferences = SettingsDataStore(context).simSelectorPreferences.first()
-            ?: return context.getString(R.string.dashboard_choose_sim)
-        val line = SimUtils.resolveDashboardLine(context, preferences.selectedSlot, preferences.appearances)
-        if (line.needsSelection) return context.getString(R.string.dashboard_choose_sim)
-
-        return when (val result = UssdCaptureService.requestUssd(context, code, line.subscriptionId)) {
-            is UssdCaptureResult.Success -> {
-                val response = result.response.trim()
-                if (response.isBlank()) return context.getString(R.string.dashboard_refresh_ussd_failed)
-
-                // Manual balance inquiries can target either line type. Keep readings from the
-                // other balance code out of the active dashboard.
-                val otherBalance = code.id in setOf("main-balance", "corp-balance") && code.id != line.balanceCodeId
-                if (!otherBalance && !MmiErrorClassifier.isMmiErrorResponse(response)) {
-                    try {
-                        repository.recordUssdParse(code.id, response, subscriptionId = line.subscriptionId)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Log.e("DashboardCapture", "Could not save the manual USSD reply", e)
-                    }
-                }
-                response
-            }
-            is UssdCaptureResult.Failure -> context.getString(
-                if (result.reason == "timeout") R.string.dashboard_refresh_ussd_timeout
-                else R.string.dashboard_refresh_ussd_failed
-            )
-        }
-    }
-
     fun scheduleEstimationIfEnabled(context: Context, enabled: Boolean) {
         if (enabled) EstimationScheduler(context).schedule() else EstimationScheduler(context).cancel()
     }

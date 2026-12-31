@@ -48,10 +48,6 @@ object DashboardRefreshService {
         _refreshFailure.value = null
     }
 
-    fun setCurrentCode(codeId: String?) {
-        _currentCodeId.value = codeId
-    }
-
     fun refresh(context: Context, catalogRepository: CatalogRepository, dashboardRepository: DashboardDataRepository) {
         launchRefresh(context, batch = true) {
             val settings = SettingsDataStore(context).simSelectorPreferences.first() ?: return@launchRefresh

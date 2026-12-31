@@ -236,7 +236,6 @@ fun HomeQuickActionsScreen(
             } else {
                 ManualDashboardContent(
                     repository = repository,
-                    dashboardRepository = dashboardRepository,
                     tileStyle = quickActionsStyle,
                     hiddenSections = manualHiddenSections
                 )

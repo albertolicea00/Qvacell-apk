@@ -38,7 +38,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -61,19 +60,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.annotation.StringRes
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.stringResource
 import com.qvacell.app.R
 import com.qvacell.app.data.CatalogRepository
 import com.qvacell.app.model.CubanPhoneNumber
 import com.qvacell.app.model.UssdCode
-import com.qvacell.app.service.DashboardCapture
-import com.qvacell.app.service.DashboardDataRepository
-import com.qvacell.app.service.DashboardRefreshService
 import com.qvacell.app.service.TransferPinStore
 import com.qvacell.app.ui.components.CodeRow
 import com.qvacell.app.ui.components.rememberDirectDialAction
-import com.qvacell.app.ui.components.rememberPhonePermissionAction
 import com.qvacell.app.ui.resolveAndroidIcon
 
 private data class QuickTile(val codeId: String, @StringRes val labelRes: Int)
@@ -97,25 +91,12 @@ private val TILE_MIN = 44.dp
 @Composable
 fun ManualDashboardContent(
     repository: CatalogRepository,
-    dashboardRepository: DashboardDataRepository,
     tileStyle: String = "filled",
     hiddenSections: Set<String> = emptySet()
 ) {
     val showAsList = tileStyle == "list"
     val context = LocalContext.current
     val dialDirect = rememberDirectDialAction()
-    val withPhonePermission = rememberPhonePermissionAction()
-    val currentCodeId by DashboardRefreshService.currentCodeId.collectAsStateWithLifecycle()
-    var inquiryResult by remember { mutableStateOf<Pair<String, String>?>(null) }
-
-    fun runInquiry(code: UssdCode) {
-        withPhonePermission {
-            DashboardCapture.runInquiry(context, code, dashboardRepository) { reply ->
-                inquiryResult = code.title.value to reply
-            }
-        }
-    }
-
     val pinStore = remember { TransferPinStore(context) }
     val resolvedTiles = remember(repository) {
         QUICK_TILES.mapNotNull { tile ->
@@ -169,9 +150,6 @@ fun ManualDashboardContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 4.dp)
                 )
-                if (currentCodeId != null) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                }
                 if (showAsList) {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -180,7 +158,7 @@ fun ManualDashboardContent(
                         resolvedTiles.forEachIndexed { index, (_, code) ->
                             CodeRow(
                                 code = code,
-                                onClick = { runInquiry(code) },
+                                onClick = { dialDirect(code.resolvedCode()) },
                                 contactStyle = true,
                                 showDescription = true,
                                 plainPrice = true
@@ -207,7 +185,7 @@ fun ManualDashboardContent(
                                             label = stringResource(tile.labelRes),
                                             size = tileSize,
                                             outline = tileStyle == "outline",
-                                            onClick = { runInquiry(code) }
+                                            onClick = { dialDirect(code.resolvedCode()) }
                                         )
                                     }
                                     repeat(TILE_COLUMNS - row.size) {
@@ -469,19 +447,6 @@ fun ManualDashboardContent(
                 }
             }
         }
-    }
-
-    inquiryResult?.let { (title, reply) ->
-        AlertDialog(
-            onDismissRequest = { inquiryResult = null },
-            title = { Text(title) },
-            text = { Text(reply, modifier = Modifier.verticalScroll(rememberScrollState())) },
-            confirmButton = {
-                TextButton(onClick = { inquiryResult = null }) {
-                    Text(stringResource(R.string.action_close))
-                }
-            }
-        )
     }
 
     if (showNonCubanError) {
