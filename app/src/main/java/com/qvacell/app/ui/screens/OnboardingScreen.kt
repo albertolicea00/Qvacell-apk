@@ -603,7 +603,7 @@ private fun SimSetupPage(
                         sim = sim,
                         appearance = appearance,
                         onRequestNumber = requestNumber,
-                        isCorporate = isCorporate
+                        inSetupTour = true
                     )
                     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                         Row(

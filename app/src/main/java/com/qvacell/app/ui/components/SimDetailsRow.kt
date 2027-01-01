@@ -26,10 +26,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.qvacell.app.R
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qvacell.app.data.SettingsDataStore
 import com.qvacell.app.data.SimAppearance
-import com.qvacell.app.service.observeSimNetwork
 import com.qvacell.app.service.SimUtils
 import com.qvacell.app.service.simNumberLabel
 
@@ -58,24 +56,19 @@ internal fun SimDetailsRow(
     sim: SubscriptionInfo,
     appearance: SimAppearance?,
     onRequestNumber: (() -> Unit)?,
-    isCorporate: Boolean? = appearance?.isCorporate ?: false,
     modifier: Modifier = Modifier,
-    showFormatAndNetwork: Boolean = true
+    inSetupTour: Boolean = false
 ) {
     val context = LocalContext.current
     val carrier = if (isCubacel(sim)) "CUBACEL" else sim.carrierName?.toString()?.trim()?.ifBlank { null }
     val slot = stringResource(R.string.sim_details_slot, sim.simSlotIndex + 1)
     val name = appearance?.name?.trim()?.takeIf { it.isNotEmpty() }
         ?: sim.displayName?.toString()?.trim()?.takeIf { it.isNotEmpty() }
-    val line = when (isCorporate) {
-        true -> stringResource(R.string.sim_corporate_line)
-        false -> stringResource(R.string.sim_personal_line)
-        null -> null
-    }
-    val title = if (showFormatAndNetwork) {
+    val title = if (inSetupTour) {
         listOfNotNull(slot, name, carrier).distinctBy { it.lowercase() }.joinToString(" · ")
     } else {
-        listOfNotNull(line, name ?: slot).joinToString(" - ")
+        val line = stringResource(if (appearance?.isCorporate == true) R.string.sim_corporate_line else R.string.sim_personal_line)
+        "$line - ${name ?: slot}"
     }
     val systemIcon = remember(context, sim, appearance) {
         if (appearance?.colorHex == null && (appearance == null || appearance.icon == "number")) {
@@ -100,30 +93,14 @@ internal fun SimDetailsRow(
             }
         },
         headlineContent = {
-            Text(title)
+            if (inSetupTour) SimPhoneNumber(sim, onRequestNumber, showRequestButton = false)
+            else Text(title)
         },
         supportingContent = {
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                SimPhoneNumber(sim, onRequestNumber)
-                if (showFormatAndNetwork) SimLineDetails(sim, line)
-            }
+            if (inSetupTour) Text(title)
+            else SimPhoneNumber(sim, onRequestNumber)
         }
     )
-}
-
-@Composable
-private fun SimLineDetails(sim: SubscriptionInfo, line: String?) {
-    val context = LocalContext.current
-    val network by remember(context, sim.subscriptionId) {
-        observeSimNetwork(context, sim.subscriptionId)
-    }.collectAsStateWithLifecycle(initialValue = null)
-    val format = if (Build.VERSION.SDK_INT >= 28) {
-        if (sim.isEmbedded) "eSIM" else stringResource(R.string.sim_physical)
-    } else null
-
-    if (line != null || format != null || network != null) {
-        Text(listOfNotNull(line, format, network).joinToString(" · "))
-    }
 }
 
 private fun isCubacel(sim: SubscriptionInfo) = if (Build.VERSION.SDK_INT >= 29) {
@@ -134,14 +111,18 @@ private fun isCubacel(sim: SubscriptionInfo) = if (Build.VERSION.SDK_INT >= 29) 
 }
 
 @Composable
-internal fun SimPhoneNumber(sim: SubscriptionInfo, onRequestNumber: (() -> Unit)?) {
+internal fun SimPhoneNumber(
+    sim: SubscriptionInfo,
+    onRequestNumber: (() -> Unit)?,
+    showRequestButton: Boolean = true
+) {
     val context = LocalContext.current
     val number = remember(context, sim, onRequestNumber == null) {
         SimUtils.getPhoneNumber(context, sim)?.let {
             simNumberLabel(it, isCubacel(sim) || sim.countryIso.equals("cu", ignoreCase = true))
         }
     }
-    if (number == null && onRequestNumber != null) {
+    if (showRequestButton && number == null && onRequestNumber != null) {
         Text(
             stringResource(R.string.sim_show_number),
             color = MaterialTheme.colorScheme.primary,
