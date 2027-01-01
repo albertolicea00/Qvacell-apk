@@ -9,6 +9,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -60,6 +62,7 @@ internal fun SimDetailsRow(
     inSetupTour: Boolean = false
 ) {
     val context = LocalContext.current
+    val number = rememberSimNumber(sim, onRequestNumber == null)
     val carrier = if (isCubacel(sim)) "CUBACEL" else sim.carrierName?.toString()?.trim()?.ifBlank { null }
     val slot = stringResource(R.string.sim_details_slot, sim.simSlotIndex + 1)
     val name = appearance?.name?.trim()?.takeIf { it.isNotEmpty() }
@@ -93,12 +96,19 @@ internal fun SimDetailsRow(
             }
         },
         headlineContent = {
-            if (inSetupTour) SimPhoneNumber(sim, onRequestNumber, showRequestButton = false)
-            else Text(title)
+            Text(if (inSetupTour) number ?: stringResource(R.string.sim_number_unavailable) else title)
         },
         supportingContent = {
-            if (inSetupTour) Text(title)
-            else SimPhoneNumber(sim, onRequestNumber)
+            if (inSetupTour) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(title)
+                    if (number == null) {
+                        SimNumberWarning(missingPermission = onRequestNumber != null)
+                    }
+                }
+            } else {
+                SimPhoneNumber(number, onRequestNumber)
+            }
         }
     )
 }
@@ -111,18 +121,42 @@ private fun isCubacel(sim: SubscriptionInfo) = if (Build.VERSION.SDK_INT >= 29) 
 }
 
 @Composable
-internal fun SimPhoneNumber(
-    sim: SubscriptionInfo,
-    onRequestNumber: (() -> Unit)?,
-    showRequestButton: Boolean = true
-) {
+private fun SimNumberWarning(missingPermission: Boolean) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Icon(
+            Icons.Filled.Warning,
+            contentDescription = null,
+            tint = Color(0xFFFB8C00),
+            modifier = Modifier.size(16.dp)
+        )
+        Text(
+            stringResource(
+                if (missingPermission) R.string.onboarding_sim_number_permission
+                else R.string.onboarding_sim_number_missing
+            ),
+            style = MaterialTheme.typography.bodySmall
+        )
+    }
+}
+
+@Composable
+private fun rememberSimNumber(sim: SubscriptionInfo, permissionGranted: Boolean): String? {
     val context = LocalContext.current
-    val number = remember(context, sim, onRequestNumber == null) {
+    return remember(context, sim, permissionGranted) {
         SimUtils.getPhoneNumber(context, sim)?.let {
             simNumberLabel(it, isCubacel(sim) || sim.countryIso.equals("cu", ignoreCase = true))
         }
     }
-    if (showRequestButton && number == null && onRequestNumber != null) {
+}
+
+@Composable
+internal fun SimPhoneNumber(sim: SubscriptionInfo, onRequestNumber: (() -> Unit)?) {
+    SimPhoneNumber(rememberSimNumber(sim, onRequestNumber == null), onRequestNumber)
+}
+
+@Composable
+private fun SimPhoneNumber(number: String?, onRequestNumber: (() -> Unit)?) {
+    if (number == null && onRequestNumber != null) {
         Text(
             stringResource(R.string.sim_show_number),
             color = MaterialTheme.colorScheme.primary,
