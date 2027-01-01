@@ -59,42 +59,29 @@ internal fun SimDetailsRow(
     appearance: SimAppearance?,
     onRequestNumber: (() -> Unit)?,
     isCorporate: Boolean? = appearance?.isCorporate ?: false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showFormatAndNetwork: Boolean = true
 ) {
     val context = LocalContext.current
-    val cubacel = if (Build.VERSION.SDK_INT >= 29) {
-        sim.mccString == "368" && sim.mncString == "01"
-    } else {
-        @Suppress("DEPRECATION")
-        (sim.mcc == 368 && sim.mnc == 1)
-    }
-    val carrier = if (cubacel) "CUBACEL" else sim.carrierName?.toString()?.trim()?.ifBlank { null }
-    val number = remember(context, sim, onRequestNumber == null) {
-        SimUtils.getPhoneNumber(context, sim)?.let {
-            simNumberLabel(it, cubacel || sim.countryIso.equals("cu", ignoreCase = true))
-        }
-    }
+    val carrier = if (isCubacel(sim)) "CUBACEL" else sim.carrierName?.toString()?.trim()?.ifBlank { null }
     val slot = stringResource(R.string.sim_details_slot, sim.simSlotIndex + 1)
     val name = appearance?.name?.trim()?.takeIf { it.isNotEmpty() }
         ?: sim.displayName?.toString()?.trim()?.takeIf { it.isNotEmpty() }
-    val title = listOfNotNull(slot, name, carrier).distinctBy { it.lowercase() }.joinToString(" · ")
-    val network by remember(context, sim.subscriptionId) {
-        observeSimNetwork(context, sim.subscriptionId)
-    }.collectAsStateWithLifecycle(initialValue = null)
-    val systemIcon = remember(context, sim, appearance) {
-        if (appearance?.colorHex == null && (appearance == null || appearance.icon == "number")) {
-            runCatching { sim.createIconBitmap(context)?.asImageBitmap() }.getOrNull()
-        } else null
-    }
     val line = when (isCorporate) {
         true -> stringResource(R.string.sim_corporate_line)
         false -> stringResource(R.string.sim_personal_line)
         null -> null
     }
-    val format = if (Build.VERSION.SDK_INT >= 28) {
-        if (sim.isEmbedded) "eSIM" else stringResource(R.string.sim_physical)
-    } else null
-
+    val title = if (showFormatAndNetwork) {
+        listOfNotNull(slot, name, carrier).distinctBy { it.lowercase() }.joinToString(" · ")
+    } else {
+        listOfNotNull(line, name ?: slot).joinToString(" - ")
+    }
+    val systemIcon = remember(context, sim, appearance) {
+        if (appearance?.colorHex == null && (appearance == null || appearance.icon == "number")) {
+            runCatching { sim.createIconBitmap(context)?.asImageBitmap() }.getOrNull()
+        } else null
+    }
     ListItem(
         modifier = modifier,
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -117,19 +104,50 @@ internal fun SimDetailsRow(
         },
         supportingContent = {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                if (number == null && onRequestNumber != null) {
-                    Text(
-                        stringResource(R.string.sim_show_number),
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.clickable(onClick = onRequestNumber).padding(vertical = 4.dp)
-                    )
-                } else {
-                    Text(number ?: stringResource(R.string.sim_number_unavailable))
-                }
-                if (line != null || format != null || network != null) {
-                    Text(listOfNotNull(line, format, network).joinToString(" · "))
-                }
+                SimPhoneNumber(sim, onRequestNumber)
+                if (showFormatAndNetwork) SimLineDetails(sim, line)
             }
         }
     )
+}
+
+@Composable
+private fun SimLineDetails(sim: SubscriptionInfo, line: String?) {
+    val context = LocalContext.current
+    val network by remember(context, sim.subscriptionId) {
+        observeSimNetwork(context, sim.subscriptionId)
+    }.collectAsStateWithLifecycle(initialValue = null)
+    val format = if (Build.VERSION.SDK_INT >= 28) {
+        if (sim.isEmbedded) "eSIM" else stringResource(R.string.sim_physical)
+    } else null
+
+    if (line != null || format != null || network != null) {
+        Text(listOfNotNull(line, format, network).joinToString(" · "))
+    }
+}
+
+private fun isCubacel(sim: SubscriptionInfo) = if (Build.VERSION.SDK_INT >= 29) {
+    sim.mccString == "368" && sim.mncString == "01"
+} else {
+    @Suppress("DEPRECATION")
+    (sim.mcc == 368 && sim.mnc == 1)
+}
+
+@Composable
+internal fun SimPhoneNumber(sim: SubscriptionInfo, onRequestNumber: (() -> Unit)?) {
+    val context = LocalContext.current
+    val number = remember(context, sim, onRequestNumber == null) {
+        SimUtils.getPhoneNumber(context, sim)?.let {
+            simNumberLabel(it, isCubacel(sim) || sim.countryIso.equals("cu", ignoreCase = true))
+        }
+    }
+    if (number == null && onRequestNumber != null) {
+        Text(
+            stringResource(R.string.sim_show_number),
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.clickable(onClick = onRequestNumber).padding(vertical = 4.dp)
+        )
+    } else {
+        Text(number ?: stringResource(R.string.sim_number_unavailable))
+    }
 }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,6 +35,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -116,7 +118,7 @@ fun SimAppearanceEditor(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             SimCardPreview(
-                slotIndex = sim.simSlotIndex,
+                sim = sim,
                 name = name.trim().ifBlank { SimUtils.simLabel(sim) },
                 icon = icon,
                 color = Color(android.graphics.Color.parseColor(colorHex)),
@@ -350,17 +352,19 @@ fun SimCardGlyph(
 
 @Composable
 private fun SimCardPreview(
-    slotIndex: Int,
+    sim: SubscriptionInfo,
     name: String,
     icon: String,
     color: Color,
     isCorporate: Boolean,
     modifier: Modifier = Modifier
 ) {
+    val slotIndex = sim.simSlotIndex
+    val requestNumber = rememberSimNumberRequest()
     val gridLineColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
     Box(
         modifier = modifier.fillMaxWidth()
-            .height(130.dp)
+            .heightIn(min = 144.dp)
     ) {
         Canvas(modifier = Modifier.matchParentSize()) {
             val step = 20.dp.toPx()
@@ -377,8 +381,8 @@ private fun SimCardPreview(
         }
         Column(
             modifier = Modifier
-                .width(96.dp)
-                .height(120.dp)
+                .fillMaxWidth()
+                .heightIn(min = 144.dp)
                 .align(Alignment.Center)
                 .padding(4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -397,6 +401,9 @@ private fun SimCardPreview(
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1
             )
+            ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
+                SimPhoneNumber(sim, requestNumber)
+            }
         }
     }
 }

@@ -477,6 +477,7 @@ fun OptionsScreen(onNavigate: (OptionsDestination) -> Unit) {
                                     sim = sim,
                                     appearance = simAppearances[sim.subscriptionId.toString()],
                                     onRequestNumber = requestNumber,
+                                    showFormatAndNetwork = false,
                                     modifier = Modifier.clickable { editingSim = sim }
                                 )
                             }
