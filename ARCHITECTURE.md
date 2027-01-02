@@ -486,33 +486,36 @@ The Contactos tab lists each phone number as a **separate row**, matching the iO
 
 ---
 
-## 18. Release Strategy & Parity-Based Version Codes
+## 18. Release Strategy & Flavor Version Codes
 
-Qvacell distributes two flavors (`store` and `unlocked`) under the **exact same `applicationId`** (`com.qvacell.app`). To support side-by-side migration where a user can install the `unlocked` APK directly over an existing Google Play install without losing local data (Room database, preferences DataStore, transfer PIN):
+Qvacell distributes three flavors (`store`, `apklist`, and `unlocked`) under the **exact same `applicationId`** (`com.qvacell.app`):
 
-1. **Shared Keystore**: Both APKs are signed with the same release signing key (`keys/release.jks`). In Google Play Console, Play App Signing must be configured using the existing uploaded key rather than a Google-generated key.
-2. **Even/Odd Parity Scheme**:
-   - `store` (Google Play): `baseVersionCode * 2` (Always **even**).
-   - `unlocked` (GitHub / sideload): `baseVersionCode * 2 + 1` (Always **odd**).
-   
-| Release | Base Version Code | `store` (Even) | `unlocked` (Odd) | Upgrade Rule |
-| :--- | :---: | :---: | :---: | :---: |
-| `v1.0.2` | 3 | 6 | 7 | 7 > 6 $\rightarrow$ Sideload replaces Play Store build |
-| `v1.0.3` | 4 | 8 | 9 | 9 > 8 $\rightarrow$ Sideload replaces Play Store build |
-| `v1.1.0` | 5 | 10 | 11 | 11 > 10 $\rightarrow$ Sideload replaces Play Store build |
+1. **Keystores**:
+   - `store` and `unlocked` share `keys/release.jks` (configured via `keys/release.properties`), allowing users to install `unlocked` directly over an existing Google Play install without losing local data (Room database, preferences DataStore, transfer PIN). In Google Play Console, Play App Signing must be configured using the existing uploaded key rather than a Google-generated key.
+   - `apklist` mirrors `unlocked`'s exact source set, manifest, and unit tests, but is signed with a separate keystore (`keys/apklist.jks`, configured via `keys/apklist.properties`) for Apklis distribution. It upgrades cleanly across `apklist` releases, while switching between `apklist` and `store`/`unlocked` requires uninstalling first.
+2. **3-Flavor `versionCode` Scheme (`store < apklist < unlocked`)**:
+   - `store` (Google Play): `baseVersionCode * 3`
+   - `apklist` (Apklis): `baseVersionCode * 3 + 1`
+   - `unlocked` (GitHub / sideload): `baseVersionCode * 3 + 2`
+
+| Release | Base Version Code | `store` (`3n`) | `apklist` (`3n+1`) | `unlocked` (`3n+2`) | Notes |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| `v1.0.14` *(legacy `× 2`)* | 14 | 28 | — | 29 | Last release on the 2-flavor scheme |
+| `v1.0.15` | 15 | 45 | 46 | 47 | First release on the 3-flavor scheme (`45 > 29`) |
+| `v1.0.16` | 16 | 48 | 49 | 50 | Contiguous non-overlapping block |
 
 **Invariants guaranteed**:
-- Because even numbers can never equal odd numbers, `store` and `unlocked` version codes **never collide** across past, present, or future releases.
-- For any release version, `unlocked` is strictly greater than `store` ($2n+1 > 2n$), satisfying Android package manager's upgrade requirement.
+- Each `baseVersionCode` $n$ reserves an exclusive block $[3n, 3n+2]$, so `store`, `apklist`, and `unlocked` version codes **never collide** across past, present, or future releases (and transition cleanly from the legacy `× 2` scheme, whose highest code was `29` in `v1.0.14`).
+- For any release version, `store < apklist < unlocked` ($3n < 3n+1 < 3n+2$), so `unlocked` always satisfies Android's upgrade check over `store` (shared keystore).
 - Release bumps via `make bump-patch`, `make bump-minor`, and `make bump-major` only manage the single `baseVersionCode`, with Gradle computing the flavors dynamically.
 
 ---
 
 ## 19. Firebase Analytics
 
-`app/google-services.json` registers the Android package `com.qvacell.app` with Firebase. Both `store` and `unlocked` use that same package and Firebase Android app. The root Gradle build declares Google Services 4.5.0; the app module applies it and uses Firebase BoM 34.19.0 with `firebase-analytics`. BoM 35.0.0 currently resolves Google measurement 24.0.0 with Kotlin metadata 2.4, which this project's Kotlin 2.2.10 compiler cannot read; upgrade Kotlin/tooling before raising the BoM.
+`app/google-services.json` registers the Android package `com.qvacell.app` with Firebase. All three flavors (`store`, `apklist`, and `unlocked`) use that same package and Firebase Android app. The root Gradle build declares Google Services 4.5.0; the app module applies it and uses Firebase BoM 34.19.0 with `firebase-analytics`. BoM 35.0.0 currently resolves Google measurement 24.0.0 with Kotlin metadata 2.4, which this project's Kotlin 2.2.10 compiler cannot read; upgrade Kotlin/tooling before raising the BoM.
 
-Analytics automatically reports first opens, sessions, engagement, and other SDK events. `AppTelemetry.screen()` logs a named `screen_view` for each Compose Navigation destination; Home uses `dashboard_manual` or `dashboard_dynamic` instead of the single Activity name. Automatic Activity screen reporting is disabled to avoid counting the same visit twice. `AppTelemetry.initialize()` tags Analytics with the `distribution` (`store`/`unlocked`) so reports can be filtered by build. Custom telemetry does not log phone numbers, contact names, PINs, USSD strings, or response text.
+Analytics automatically reports first opens, sessions, engagement, and other SDK events. `AppTelemetry.screen()` logs a named `screen_view` for each Compose Navigation destination; Home uses `dashboard_manual` or `dashboard_dynamic` instead of the single Activity name. Automatic Activity screen reporting is disabled to avoid counting the same visit twice. `AppTelemetry.initialize()` tags Analytics with the `distribution` (`store`/`apklist`/`unlocked`) via `BuildConfig.FLAVOR` so reports can be filtered by build. Custom telemetry does not log phone numbers, contact names, PINs, USSD strings, or response text.
 
 `first_open` measures the first launch after installation or reinstallation, **not raw downloads/installations**. Google Play Console remains the source for actual Play install counts; Firebase covers first launches across both distribution channels. Verify screen events in Analytics DebugView.
 

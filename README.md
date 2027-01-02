@@ -47,27 +47,30 @@ An Android app to quickly access the **USSD service codes of ETECSA (Cubacel)**:
 
 ## 📦 Build Flavors & Permissions
 
-This project uses two Gradle product flavors (dimension `distribution`) to ship two distinct versions from the same codebase:
+This project uses three Gradle product flavors (dimension `distribution`) to ship three distinct builds from the same codebase:
 
-| Flavor | Distribution | `versionCode` Parity | Sensitive permissions | Dashboard auto-refresh |
-| --- | --- | --- | --- | --- |
-| **`store`** | Google Play | **Even** (`base * 2`) | None of the three below | Off — manual dial only, exactly like every other code in the app |
-| **`unlocked`** | GitHub / manual APK sideload | **Odd** (`base * 2 + 1`) | `RECEIVE_SMS`, `READ_SMS`, `READ_CALL_LOG` (plus `CALL_PHONE`) | On (opt-in toggles in Options) — background capture & estimation |
+| Flavor | Distribution | `versionCode` Formula | Signing Key | Sensitive permissions | Dashboard auto-refresh |
+| --- | --- | --- | --- | --- | --- |
+| **`store`** | Google Play | `base * 3` | `keys/release.jks` | None of the three below | Off — manual dial only, exactly like every other code in the app |
+| **`apklist`** | Apklis | `base * 3 + 1` | `keys/apklist.jks` | `RECEIVE_SMS`, `READ_SMS`, `READ_CALL_LOG` (plus `CALL_PHONE`) | On (opt-in toggles in Options) — background capture & estimation |
+| **`unlocked`** | GitHub / manual APK sideload | `base * 3 + 2` | `keys/release.jks` | `RECEIVE_SMS`, `READ_SMS`, `READ_CALL_LOG` (plus `CALL_PHONE`) | On (opt-in toggles in Options) — background capture & estimation |
 
 > [!TIP]
-> **Version Parity Strategy (Even/Odd `versionCode`)**:
-> Both flavors share the exact same `applicationId` (`com.qvacell.app`). To ensure users can download the full `unlocked` APK from GitHub and **install it directly over** the Play Store build without uninstalling or losing data:
-> - The `store` flavor gets an even number (e.g. base 3 $\rightarrow$ code 6).
-> - The `unlocked` flavor gets the next odd number (e.g. base 3 $\rightarrow$ code 7).
-> Because $7 > 6$, the Android package manager treats it as a legitimate upgrade. Furthermore, version codes will never collide across past, present, or future releases.
+> **Version Code Strategy (`base * 3` scheme)**:
+> All three flavors share the exact same `applicationId` (`com.qvacell.app`). Starting in `v1.0.15` (`baseVersionCode = 15`), each release reserves a contiguous block of 3 version codes so flavors never collide across past, present, or future releases (earlier `× 2` releases ended at code `29` in `v1.0.14`, so `v1.0.15` starts cleanly at `45`):
+> - **`store`**: `base * 3` (e.g. base 15 $\rightarrow$ **45**)
+> - **`apklist`**: `base * 3 + 1` (e.g. base 15 $\rightarrow$ **46**)
+> - **`unlocked`**: `base * 3 + 2` (e.g. base 15 $\rightarrow$ **47**)
+>
+> **Upgrade compatibility**: Because `store` and `unlocked` share `keys/release.jks`, users can install `unlocked` (`47`) directly over `store` (`45`) without uninstalling or losing data. `apklist` (`46`) uses a separate signing key (`keys/apklist.jks`) for Apklis distribution, so it updates cleanly across `apklist` releases (`46` $\rightarrow$ `49` $\rightarrow$ `52`), while switching between `apklist` and `store`/`unlocked` requires uninstalling first.
 
-`store` exists specifically so the Play Store build never has to clear Google's restricted-permissions review for `READ_SMS`/`READ_CALL_LOG` — it's built from the exact same source, just missing the capture source sets (`app/src/store/`) instead of `unlocked`'s (`app/src/unlocked/`). See [ARCHITECTURE.md § 15](ARCHITECTURE.md#15-dashboard-dynamic-data-pipeline) for how the split works and what each flavor's capture layer does.
+`store` exists specifically so the Play Store build never has to clear Google's restricted-permissions review for `READ_SMS`/`READ_CALL_LOG` — it's built from the exact same source, using the stub source set (`app/src/store/`) instead of `unlocked`'s capture layer (`app/src/unlocked/`). `apklist` reuses `unlocked`'s exact source set, manifest, and tests, adding only its separate signing configuration. See [ARCHITECTURE.md § 15](ARCHITECTURE.md#15-dashboard-dynamic-data-pipeline) for how the split works and [ARCHITECTURE.md § 18](ARCHITECTURE.md#18-release-strategy--flavor-version-codes) for the release strategy.
 
-**Why each permission exists** (`unlocked` only — `store` requests none of these):
+**Why each permission exists** (`unlocked` and `apklist` only — `store` requests none of these):
 
 | Permission | Why |
 | --- | --- |
-| `CALL_PHONE` | Already existed for Compras' purchase-confirmation flow (`ACTION_CALL`, dials directly once the user accepts the in-app confirm sheet). `unlocked` also reuses it for silent USSD capture (`TelephonyManager.sendUssdRequest`) — same permission, wider use, which is why that path is opt-in behind an explainer rather than silently repurposing the existing grant. |
+| `CALL_PHONE` | Already existed for Compras' purchase-confirmation flow (`ACTION_CALL`, dials directly once the user accepts the in-app confirm sheet). `unlocked` and `apklist` also reuse it for silent USSD capture (`TelephonyManager.sendUssdRequest`) — same permission, wider use, which is why that path is opt-in behind an explainer rather than silently repurposing the existing grant. |
 | `READ_SMS` | One-time historical scan of the SMS inbox, so a fresh install can backfill the dashboard from ETECSA messages the user already received, not just ones that arrive from that point on. |
 | `RECEIVE_SMS` | Live capture of new incoming ETECSA SMS (balance, deductions, limit dates) as they arrive, via a broadcast receiver — the "keep the dashboard fresh going forward" half of SMS capture. |
 | `READ_CALL_LOG` | Feeds the background estimation engine: counts/durations of calls to Cuban numbers since the last confirmed reading, to estimate usage between real USSD/SMS syncs. |
@@ -79,22 +82,26 @@ None of these are requested at install time — each is asked for at runtime, ri
 ```bash
 # Debug builds
 ./gradlew :app:assembleStoreDebug       # Play-Store-safe build, no sensitive permissions
+./gradlew :app:assembleApklistDebug     # Apklis build (mirrors unlocked)
 ./gradlew :app:assembleUnlockedDebug    # full build with the dashboard capture pipeline
 
 # Install straight to a connected device/emulator
 ./gradlew :app:installStoreDebug
+./gradlew :app:installApklistDebug
 ./gradlew :app:installUnlockedDebug
 
-# Release builds (unsigned unless a signing config is set up)
+# Release builds (unsigned unless signing configs are set up)
 ./gradlew :app:assembleStoreRelease
+./gradlew :app:assembleApklistRelease
 ./gradlew :app:assembleUnlockedRelease
 
 # Run the test suite for a given flavor
 ./gradlew :app:testStoreDebugUnitTest
+./gradlew :app:testApklistDebugUnitTest
 ./gradlew :app:testUnlockedDebugUnitTest
 ```
 
-In Android Studio, use the **Build Variants** panel (bottom-left) to switch between `storeDebug`/`unlockedDebug`/etc. before running ▶️.
+In Android Studio, use the **Build Variants** panel (bottom-left) to switch between `storeDebug`/`apklistDebug`/`unlockedDebug`/etc. before running ▶️.
 
 ## 🚀 Getting Started
 
@@ -133,7 +140,7 @@ Free query codes dial immediately. Paid purchase codes stop at ETECSA's confirma
 
 ## 📊 Firebase
 
-The app uses Firebase Analytics for first opens, sessions, and screen views (including the Manual and Dynamic dashboards). Reports include the `store` or `unlocked` distribution. Custom telemetry does not send contact names, phone numbers, PINs, USSD codes, or USSD responses. Crashlytics and Performance Monitoring are temporarily commented out because their uploads were rejected from Cuba in the test described below. Their integration is preserved for reactivation; see [architecture instructions](ARCHITECTURE.md#192-reactivating-crashlytics-and-performance-monitoring).
+The app uses Firebase Analytics for first opens, sessions, and screen views (including the Manual and Dynamic dashboards). Reports include the `store`, `apklist`, or `unlocked` distribution. Custom telemetry does not send contact names, phone numbers, PINs, USSD codes, or USSD responses. Crashlytics and Performance Monitoring are temporarily commented out because their uploads were rejected from Cuba in the test described below. Their integration is preserved for reactivation; see [architecture instructions](ARCHITECTURE.md#192-reactivating-crashlytics-and-performance-monitoring).
 
 To build, register the Android app `com.qvacell.app` in a Firebase project with Analytics enabled and place the downloaded configuration at `app/google-services.json`. This file is ignored by Git; keep it local and check that its API key is restricted to the Firebase APIs the app uses. Both flavors share it. Check **Analytics › DebugView** in the Firebase console to validate reporting. `first_open` counts first launches after install or reinstall; Google Play download counts are available in Play Console.
 
