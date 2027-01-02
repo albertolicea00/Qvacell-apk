@@ -28,6 +28,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.ClickableText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Help
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Key
@@ -102,6 +103,7 @@ import com.qvacell.app.ui.screens.DashboardHelpScreen
 import com.qvacell.app.ui.screens.DashboardEventsScreen
 import com.qvacell.app.ui.screens.DashboardSettingsScreen
 import com.qvacell.app.ui.screens.DirectorySearchScreen
+import com.qvacell.app.ui.screens.EtecsaGuideScreen
 import com.qvacell.app.ui.screens.FriendsPlanManageScreen
 import com.qvacell.app.ui.screens.HelpScreen
 import com.qvacell.app.ui.screens.HomeQuickActionsScreen
@@ -126,6 +128,7 @@ private val OPTIONS_NESTED_ROUTES = setOf(
     Routes.SMS_SERVICES,
     Routes.WIFI_PROVINCES,
     Routes.WIFI_PROVINCE_DETAIL,
+    Routes.ETECSA_GUIDE,
     Routes.DIRECTORY_SEARCH,
     Routes.HELP,
     Routes.YELLOW_PAGES_SEARCH,
@@ -150,6 +153,7 @@ private val OPTIONS_ROUTE_ICONS: Map<String, ImageVector> = mapOf(
     Routes.SMS_SERVICES to Icons.Filled.Sms,
     Routes.WIFI_PROVINCES to Icons.Filled.Wifi,
     Routes.WIFI_PROVINCE_DETAIL to Icons.Filled.Wifi,
+    Routes.ETECSA_GUIDE to Icons.AutoMirrored.Filled.MenuBook,
     Routes.DIRECTORY_SEARCH to Icons.Filled.Storage,
     Routes.HELP to Icons.AutoMirrored.Filled.Help,
     Routes.YELLOW_PAGES_SEARCH to Icons.Filled.Search,
@@ -507,6 +511,7 @@ fun QvacellNavHost(startTabRoute: String = BottomTab.Home.route) {
                     OptionsDestination.Reminders -> Routes.REMINDERS
                     OptionsDestination.SmsServices -> Routes.SMS_SERVICES
                     OptionsDestination.WifiRooms -> Routes.WIFI_PROVINCES
+                    OptionsDestination.EtecsaGuide -> Routes.ETECSA_GUIDE
                     OptionsDestination.DirectorySearch -> Routes.DIRECTORY_SEARCH
                     OptionsDestination.Help -> Routes.HELP
                     OptionsDestination.YellowPagesSearch -> Routes.YELLOW_PAGES_SEARCH
@@ -593,6 +598,9 @@ fun QvacellNavHost(startTabRoute: String = BottomTab.Home.route) {
             }
             composable(Routes.DIRECTORY_SEARCH) {
                 DirectorySearchScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.ETECSA_GUIDE) {
+                EtecsaGuideScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.HELP) {
                 HelpScreen(

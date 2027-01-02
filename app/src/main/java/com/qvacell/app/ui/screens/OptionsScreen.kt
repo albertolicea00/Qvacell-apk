@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.ArrowOutward
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.automirrored.filled.Help
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Link
@@ -135,6 +136,7 @@ sealed class OptionsDestination {
     data object Reminders : OptionsDestination()
     data object SmsServices : OptionsDestination()
     data object WifiRooms : OptionsDestination()
+    data object EtecsaGuide : OptionsDestination()
     data object DirectorySearch : OptionsDestination()
     data object Help : OptionsDestination()
     data object YellowPagesSearch : OptionsDestination()
@@ -362,6 +364,13 @@ fun OptionsScreen(onNavigate: (OptionsDestination) -> Unit) {
                         supporting = stringResource(R.string.options_tools_wifi_desc),
                         icon = Icons.Filled.Wifi,
                         onClick = { onNavigate(OptionsDestination.WifiRooms) }
+                    )
+                    OptionsDivider()
+                    OptionsRow(
+                        headline = stringResource(R.string.etecsa_guide_title),
+                        supporting = stringResource(R.string.etecsa_guide_entry_desc),
+                        icon = Icons.AutoMirrored.Filled.MenuBook,
+                        onClick = { onNavigate(OptionsDestination.EtecsaGuide) }
                     )
                     // OptionsDivider()
                     // OptionsRow(
