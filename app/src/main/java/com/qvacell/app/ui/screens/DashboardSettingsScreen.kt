@@ -72,6 +72,7 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
     var showClearDashboardDataDialog by remember { mutableStateOf(false) }
     var showFinalClearDashboardDataDialog by remember { mutableStateOf(false) }
     var showPermissionSettingsDialog by remember { mutableStateOf(false) }
+    var pendingExperimentalPrompt by remember { mutableStateOf<ExperimentalTogglePrompt?>(null) }
     var pendingPermission by remember { mutableStateOf<String?>(null) }
     var pendingOnGranted by remember { mutableStateOf<(() -> Unit)?>(null) }
     val activity = LocalActivity.current
@@ -167,7 +168,11 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
                             checked = smsCaptureEnabled,
                             onCheckedChange = { checked ->
                                 if (checked) {
-                                    requestPermissionAndEnable(Manifest.permission.RECEIVE_SMS) {
+                                    pendingExperimentalPrompt = ExperimentalTogglePrompt(
+                                        titleRes = R.string.dashboard_setting_new_sms,
+                                        bodyRes = R.string.dashboard_exp_modal_new_sms,
+                                        permission = Manifest.permission.RECEIVE_SMS
+                                    ) {
                                         scope.launch { settings.setSmsCaptureEnabled(true) }
                                     }
                                 } else {
@@ -188,7 +193,11 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
                             enabled = !historyImporting,
                             onCheckedChange = { checked ->
                                 if (checked) {
-                                    requestPermissionAndEnable(Manifest.permission.READ_SMS) {
+                                    pendingExperimentalPrompt = ExperimentalTogglePrompt(
+                                        titleRes = R.string.dashboard_setting_sms_history,
+                                        bodyRes = R.string.dashboard_exp_modal_sms_history,
+                                        permission = Manifest.permission.READ_SMS
+                                    ) {
                                         enableSmsHistory()
                                     }
                                 } else {
@@ -207,7 +216,11 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
                             checked = smsSentEstimateEnabled,
                             onCheckedChange = { enabled ->
                                 if (enabled) {
-                                    requestPermissionAndEnable(Manifest.permission.READ_SMS) {
+                                    pendingExperimentalPrompt = ExperimentalTogglePrompt(
+                                        titleRes = R.string.usage_sms_experiment,
+                                        bodyRes = R.string.dashboard_exp_modal_sms_sent,
+                                        permission = Manifest.permission.READ_SMS
+                                    ) {
                                         scope.launch { settings.setSmsSentEstimateEnabled(true) }
                                     }
                                 } else {
@@ -226,7 +239,11 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
                             checked = callsEstimateEnabled,
                             onCheckedChange = { enabled ->
                                 if (enabled) {
-                                    requestPermissionAndEnable(Manifest.permission.READ_CALL_LOG) {
+                                    pendingExperimentalPrompt = ExperimentalTogglePrompt(
+                                        titleRes = R.string.usage_calls_experiment,
+                                        bodyRes = R.string.dashboard_exp_modal_calls,
+                                        permission = Manifest.permission.READ_CALL_LOG
+                                    ) {
                                         scope.launch { settings.setCallsEstimateEnabled(true) }
                                     }
                                 } else {
@@ -244,7 +261,17 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
                         Switch(
                             checked = dataEstimateEnabled,
                             onCheckedChange = { enabled ->
-                                scope.launch { settings.setDataEstimateEnabled(enabled) }
+                                if (enabled) {
+                                    pendingExperimentalPrompt = ExperimentalTogglePrompt(
+                                        titleRes = R.string.usage_data_experiment,
+                                        bodyRes = R.string.dashboard_exp_modal_data,
+                                        permission = null
+                                    ) {
+                                        scope.launch { settings.setDataEstimateEnabled(true) }
+                                    }
+                                } else {
+                                    scope.launch { settings.setDataEstimateEnabled(false) }
+                                }
                             }
                         )
                     }
@@ -403,6 +430,32 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
         )
     }
 
+    pendingExperimentalPrompt?.let { prompt ->
+        AlertDialog(
+            onDismissRequest = { pendingExperimentalPrompt = null },
+            title = { Text(stringResource(prompt.titleRes)) },
+            text = { Text(stringResource(prompt.bodyRes)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingExperimentalPrompt = null
+                    val permission = prompt.permission
+                    if (permission != null) {
+                        requestPermissionAndEnable(permission, prompt.onEnable)
+                    } else {
+                        prompt.onEnable()
+                    }
+                }) {
+                    Text(stringResource(R.string.dashboard_experimental_enable))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingExperimentalPrompt = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+
     if (showPermissionSettingsDialog) {
         AlertDialog(
             onDismissRequest = { showPermissionSettingsDialog = false },
@@ -427,3 +480,10 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
     }
 
 }
+
+private data class ExperimentalTogglePrompt(
+    val titleRes: Int,
+    val bodyRes: Int,
+    val permission: String?,
+    val onEnable: () -> Unit
+)
