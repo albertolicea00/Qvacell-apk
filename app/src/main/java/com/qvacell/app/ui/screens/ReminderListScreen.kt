@@ -1,5 +1,10 @@
 package com.qvacell.app.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -28,16 +33,20 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,10 +62,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.qvacell.app.BuildConfig
 import com.qvacell.app.R
+import com.qvacell.app.data.SettingsDataStore
 import com.qvacell.app.model.Reminder
 import com.qvacell.app.model.ReminderTemplate
+import com.qvacell.app.service.AutoEventNotificationScheduler
 import com.qvacell.app.service.ReminderRepository
 import com.qvacell.app.service.ReminderScheduler
 import com.qvacell.app.ui.components.BackNavigationIcon
@@ -82,9 +95,28 @@ fun ReminderListScreen(
     val context = LocalContext.current
     val repository = remember { ReminderRepository(context) }
     val scheduler = remember { ReminderScheduler(context) }
+    val settings = remember { SettingsDataStore(context) }
     val scope = rememberCoroutineScope()
     val reminders by repository.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
     val formatter = remember { SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault()) }
+
+    val autoEventsEnabled by settings.autoEventNotificationsEnabled.collectAsStateWithLifecycle(initialValue = false)
+    val autoEventsDaysBefore by settings.autoEventNotifyDaysBefore.collectAsStateWithLifecycle(initialValue = 1)
+    val autoEventsHour by settings.autoEventNotifyHour.collectAsStateWithLifecycle(initialValue = 9)
+    val autoEventsMinute by settings.autoEventNotifyMinute.collectAsStateWithLifecycle(initialValue = 0)
+    var showDaysBeforeDialog by remember { mutableStateOf(false) }
+    var showAutoTimeDialog by remember { mutableStateOf(false) }
+
+    val autoEventsPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            scope.launch {
+                settings.setAutoEventNotificationsEnabled(true)
+                AutoEventNotificationScheduler.sync(context)
+            }
+        }
+    }
 
     var reminderToDelete by remember { mutableStateOf<Reminder?>(null) }
     var editingReminder by remember { mutableStateOf<Pair<String?, String?>?>(null) } // Pair(templateKey, reminderId)
@@ -129,6 +161,73 @@ fun ReminderListScreen(
             )
         }
 
+        if (showDaysBeforeDialog) {
+            AlertDialog(
+                onDismissRequest = { showDaysBeforeDialog = false },
+                title = { Text(stringResource(R.string.auto_events_remind_before)) },
+                text = {
+                    Column {
+                        AutoEventNotificationScheduler.DAYS_BEFORE_OPTIONS.forEach { days ->
+                            val label = when (days) {
+                                0 -> stringResource(R.string.auto_events_same_day)
+                                1 -> stringResource(R.string.auto_events_one_day_before)
+                                else -> stringResource(R.string.auto_events_days_before, days)
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        showDaysBeforeDialog = false
+                                        scope.launch {
+                                            settings.setAutoEventNotifyDaysBefore(days)
+                                            AutoEventNotificationScheduler.sync(context)
+                                        }
+                                    }
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(selected = days == autoEventsDaysBefore, onClick = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text(label, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showDaysBeforeDialog = false }) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                }
+            )
+        }
+
+        if (showAutoTimeDialog) {
+            val timeState = rememberTimePickerState(
+                initialHour = autoEventsHour,
+                initialMinute = autoEventsMinute,
+                is24Hour = true
+            )
+            AlertDialog(
+                onDismissRequest = { showAutoTimeDialog = false },
+                title = { Text(stringResource(R.string.auto_events_remind_time)) },
+                text = { TimePicker(state = timeState) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showAutoTimeDialog = false
+                        scope.launch {
+                            settings.setAutoEventNotifyTime(timeState.hour, timeState.minute)
+                            AutoEventNotificationScheduler.sync(context)
+                        }
+                    }) { Text(stringResource(R.string.action_accept)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showAutoTimeDialog = false }) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                }
+            )
+        }
+
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -136,6 +235,112 @@ fun ReminderListScreen(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            if (BuildConfig.DASHBOARD_CAPTURE_ENABLED) {
+                item(key = "header-auto-events") {
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)
+                    ) {
+                        Icon(
+                            Icons.Filled.Notifications,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            stringResource(R.string.auto_events_section).uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                item(key = "card-auto-events") {
+                    val daysBeforeLabel = when (autoEventsDaysBefore) {
+                        0 -> stringResource(R.string.auto_events_same_day)
+                        1 -> stringResource(R.string.auto_events_one_day_before)
+                        else -> stringResource(R.string.auto_events_days_before, autoEventsDaysBefore)
+                    }
+                    val formattedTime = remember(autoEventsHour, autoEventsMinute) {
+                        String.format(Locale.getDefault(), "%02d:%02d", autoEventsHour, autoEventsMinute)
+                    }
+                    Card(
+                        shape = MaterialTheme.shapes.large,
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+                    ) {
+                        Column {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        stringResource(R.string.auto_events_title),
+                                        style = MaterialTheme.typography.titleSmall
+                                    )
+                                    Text(
+                                        stringResource(R.string.auto_events_desc),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Switch(
+                                    checked = autoEventsEnabled,
+                                    onCheckedChange = { checked ->
+                                        if (checked && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+                                            != PackageManager.PERMISSION_GRANTED
+                                        ) {
+                                            autoEventsPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                        } else {
+                                            scope.launch {
+                                                settings.setAutoEventNotificationsEnabled(checked)
+                                                AutoEventNotificationScheduler.sync(context)
+                                            }
+                                        }
+                                    }
+                                )
+                            }
+                            if (autoEventsEnabled) {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { showDaysBeforeDialog = true }
+                                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(stringResource(R.string.auto_events_remind_before), style = MaterialTheme.typography.bodyMedium)
+                                    Text(daysBeforeLabel, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                                }
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { showAutoTimeDialog = true }
+                                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(stringResource(R.string.auto_events_remind_time), style = MaterialTheme.typography.bodyMedium)
+                                    Text(formattedTime, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             // Template sections
             ReminderTemplate.quickTemplates.forEach { template ->
                 val instances = reminders.filter { it.templateKey == template.key }

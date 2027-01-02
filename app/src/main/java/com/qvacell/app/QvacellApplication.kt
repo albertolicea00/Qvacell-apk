@@ -33,7 +33,10 @@ class QvacellApplication : Application() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel("reminders", "Recordatorios", NotificationManager.IMPORTANCE_HIGH)
+            NotificationChannel("reminders", getString(R.string.notif_channel_reminders), NotificationManager.IMPORTANCE_HIGH)
+        )
+        manager.createNotificationChannel(
+            NotificationChannel("auto_events", getString(R.string.notif_channel_auto_events), NotificationManager.IMPORTANCE_HIGH)
         )
     }
 }

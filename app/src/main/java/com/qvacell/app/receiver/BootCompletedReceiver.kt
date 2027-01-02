@@ -3,6 +3,7 @@ package com.qvacell.app.receiver
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.qvacell.app.service.AutoEventNotificationScheduler
 import com.qvacell.app.service.ReminderRepository
 import com.qvacell.app.service.ReminderScheduler
 import kotlinx.coroutines.CoroutineScope
@@ -23,6 +24,7 @@ class BootCompletedReceiver : BroadcastReceiver() {
                 val repository = ReminderRepository(context)
                 val scheduler = ReminderScheduler(context)
                 repository.getEnabled().forEach { scheduler.schedule(it) }
+                runCatching { AutoEventNotificationScheduler.sync(context) }
 
             } finally {
                 pendingResult.finish()

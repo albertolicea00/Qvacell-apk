@@ -70,17 +70,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qvacell.app.R
-import com.qvacell.app.data.FieldTypes
 import com.qvacell.app.data.SettingsDataStore
-import com.qvacell.app.data.SimAppearance
 import com.qvacell.app.model.DashboardValueSnapshot
 import com.qvacell.app.service.DashboardDataRepository
+import com.qvacell.app.service.DashboardEvent
+import com.qvacell.app.service.EventKind
 import com.qvacell.app.service.SimUtils
+import com.qvacell.app.service.buildDashboardEvents
 import com.qvacell.app.ui.components.BackNavigationIcon
 import com.qvacell.app.ui.components.SimBadge as ConfiguredSimBadge
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
-import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -89,26 +89,18 @@ import java.time.temporal.WeekFields
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private enum class EventKind(val icon: ImageVector, val labelRes: Int, val reminderMessageRes: Int) {
-    LINE_EXPIRY(Icons.Filled.CreditCard, R.string.events_line_expiry, R.string.events_reminder_line),
-    RECHARGE_DEADLINE(Icons.Filled.CreditCard, R.string.events_recharge_deadline, R.string.events_reminder_recharge),
-    VOICE_EXPIRY(Icons.Filled.PhoneInTalk, R.string.events_voice_expiry, R.string.events_reminder_voice),
-    SMS_EXPIRY(Icons.Filled.Message, R.string.events_sms_expiry, R.string.events_reminder_sms),
-    DATA_CU_EXPIRY(Icons.Filled.DataUsage, R.string.events_data_expiry, R.string.events_reminder_data),
-    DATA_TODUS_EXPIRY(Icons.Filled.DataUsage, R.string.events_todus_expiry, R.string.events_reminder_todus),
-    DATA_DAILY_EXPIRY(Icons.Filled.DataUsage, R.string.events_daily_expiry, R.string.events_reminder_daily),
-    BONUS_CU_EXPIRY(Icons.Filled.DataUsage, R.string.events_bonus_expiry, R.string.events_reminder_bonus),
-    BONUS_NIGHT_EXPIRY(Icons.Filled.DataUsage, R.string.events_night_bonus_expiry, R.string.events_reminder_night_bonus)
+private fun EventKind.icon(): ImageVector = when (this) {
+    EventKind.LINE_EXPIRY -> Icons.Filled.CreditCard
+    EventKind.RECHARGE_DEADLINE -> Icons.Filled.CreditCard
+    EventKind.RECHARGE_LIMIT_AVAILABLE -> Icons.Filled.CreditCard
+    EventKind.VOICE_EXPIRY -> Icons.Filled.PhoneInTalk
+    EventKind.SMS_EXPIRY -> Icons.Filled.Message
+    EventKind.DATA_CU_EXPIRY -> Icons.Filled.DataUsage
+    EventKind.DATA_TODUS_EXPIRY -> Icons.Filled.DataUsage
+    EventKind.DATA_DAILY_EXPIRY -> Icons.Filled.DataUsage
+    EventKind.BONUS_CU_EXPIRY -> Icons.Filled.DataUsage
+    EventKind.BONUS_NIGHT_EXPIRY -> Icons.Filled.DataUsage
 }
-
-private data class DashboardEvent(
-    val date: LocalDate,
-    val kind: EventKind,
-    val simLabel: String,
-    val simColor: Color,
-    val simSlotIndex: Int,
-    val simAppearance: SimAppearance?
-)
 
 @Composable
 fun DashboardEventsScreen(onBack: () -> Unit) {
@@ -130,11 +122,11 @@ fun DashboardEventsScreen(onBack: () -> Unit) {
         sims.flatMapIndexed { index, sim ->
             val appearance = appearances[sim.subscriptionId.toString()]
             val values = valuesBySim.getOrNull(index).orEmpty()
-            buildEvents(
+            buildDashboardEvents(
                 values = values,
                 simLabel = SimUtils.simLabel(sim, appearance),
-                simColor = SimUtils.simColor(sim.simSlotIndex, appearance),
                 simSlotIndex = sim.simSlotIndex,
+                subscriptionId = sim.subscriptionId,
                 simAppearance = appearance,
             )
         }.sortedWith(compareBy<DashboardEvent> { it.date }.thenBy { it.kind.ordinal })
@@ -450,7 +442,7 @@ private fun EventRow(
             modifier = Modifier.fillMaxWidth().padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(event.kind.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+            Icon(event.kind.icon(), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text(stringResource(event.kind.labelRes), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                 val date = event.date.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy", locale))
@@ -468,10 +460,11 @@ private fun EventRow(
 
 @Composable
 private fun SimBadge(event: DashboardEvent) {
+    val simColor = SimUtils.simColor(event.simSlotIndex, event.simAppearance)
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(event.simColor.copy(alpha = 0.14f))
+            .background(simColor.copy(alpha = 0.14f))
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -488,42 +481,6 @@ private fun SimBadge(event: DashboardEvent) {
             maxLines = 1
         )
     }
-}
-
-private fun buildEvents(
-    values: Map<String, DashboardValueSnapshot>,
-    simLabel: String,
-    simColor: Color,
-    simSlotIndex: Int,
-    simAppearance: SimAppearance?
-): List<DashboardEvent> {
-    val zone = ZoneId.systemDefault()
-    val events = mutableListOf<DashboardEvent>()
-    fun add(kind: EventKind, date: LocalDate?) {
-        if (date != null) events += DashboardEvent(date, kind, simLabel, simColor, simSlotIndex, simAppearance)
-    }
-    fun exactDate(field: String): LocalDate? = values[field]?.dateValue?.let {
-        Instant.ofEpochMilli(it).atZone(zone).toLocalDate()
-    }
-    fun daysDate(field: String): LocalDate? = values[field]?.let { snapshot ->
-        val days = snapshot.numericValue?.toInt() ?: return@let null
-        if (days < 0) return@let null
-        Instant.ofEpochMilli(snapshot.capturedAt).atZone(zone).toLocalDate().plusDays(days.toLong())
-    }
-    add(EventKind.LINE_EXPIRY, exactDate(FieldTypes.LINE_ACTIVE_UNTIL))
-    add(EventKind.RECHARGE_DEADLINE, exactDate(FieldTypes.ACCOUNT_DUE_DATE))
-    if (values[FieldTypes.VOICE_PLAN_ACTIVE]?.numericValue == 1.0) add(EventKind.VOICE_EXPIRY, daysDate(FieldTypes.VOICE_DAYS_REMAINING))
-    if (values[FieldTypes.SMS_PLAN_ACTIVE]?.numericValue == 1.0) add(EventKind.SMS_EXPIRY, daysDate(FieldTypes.SMS_DAYS_REMAINING))
-    if (values[FieldTypes.DATA_DATOS_ACTIVE]?.numericValue == 1.0) add(EventKind.DATA_CU_EXPIRY, daysDate(FieldTypes.DATA_DATOS_DAYS))
-    add(EventKind.DATA_TODUS_EXPIRY, daysDate(FieldTypes.DATA_TODUS_DAYS))
-    if (values[FieldTypes.DATA_DIARIA_ACTIVE]?.numericValue == 1.0) {
-        values[FieldTypes.DATA_DIARIA_ACTIVE]?.let { snapshot ->
-            add(EventKind.DATA_DAILY_EXPIRY, Instant.ofEpochMilli(snapshot.capturedAt).atZone(zone).toLocalDate().plusDays(1))
-        }
-    }
-    add(EventKind.BONUS_CU_EXPIRY, exactDate(FieldTypes.BONUS_DATOS_CU_EXPIRY))
-    add(EventKind.BONUS_NIGHT_EXPIRY, exactDate(FieldTypes.BONUS_DATOS_NOCTURNO_EXPIRY))
-    return events.distinctBy { it.kind to it.date }
 }
 
 @Composable

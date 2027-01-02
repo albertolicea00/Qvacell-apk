@@ -422,6 +422,7 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
                     scope.launch {
                         runCatching {
                             dashboardRepository.clearCollectedData()
+                            com.qvacell.app.service.AutoEventNotificationScheduler.sync(context)
                             settings.setSmsHistoryEnabled(false)
                             context.getSharedPreferences("mobile_usage", android.content.Context.MODE_PRIVATE)
                                 .edit().clear().apply()

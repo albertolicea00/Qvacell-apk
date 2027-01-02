@@ -60,6 +60,7 @@
     <string name="events_add_notification">Add notification</string>
     <string name="events_reminder_line">Your line has reached its active-until date. Top up to keep it active.</string>
     <string name="events_reminder_recharge">Your recharge deadline has arrived. Top up to renew your balance validity.</string>
+    <string name="events_reminder_recharge_limit_available">Your monthly national recharge allowance has reset and is available again.</string>
     <string name="events_reminder_voice">Your voice plan has expired. Buy a new plan to keep calling with included minutes.</string>
     <string name="events_reminder_sms">Your SMS plan has expired. Buy another package if you need to keep sending texts.</string>
     <string name="events_reminder_data">Your data plan has expired. Activate a new offer to keep browsing.</string>
@@ -88,6 +89,7 @@
     <string name="events_todus_expiry">toDus plan expires</string>
     <string name="events_daily_expiry">Daily data package expires</string>
     <string name="events_night_bonus_expiry">Night bonus expires</string>
+    <string name="events_recharge_limit_available">Recharge allowance resets</string>
 
     <!-- Connection & Network Status -->
     <string name="network_no_signal">No signal — USSD will not work</string>
@@ -886,4 +888,18 @@
     <string name="update_banner_available">Version %1$s available · Your version may break after ETECSA changes. Tap to update.</string>
     <string name="options_update_warning_title">Important: outdated version!</string>
     <string name="options_update_warning_body">If you keep using an older version, USSD codes, rates, or dashboard readings may stop working or show inaccurate data after ETECSA changes. Update as soon as possible to avoid errors.</string>
+
+    <!-- Automatic Event Notifications -->
+    <string name="notif_channel_auto_events">Expiry alerts</string>
+    <string name="auto_events_section">Automatic event notifications</string>
+    <string name="auto_events_title">Alert dashboard expiries</string>
+    <string name="auto_events_desc">Notifies you before your plans, bonuses, or line expire, or when your monthly recharge limit resets.</string>
+    <string name="auto_events_remind_before">Remind me</string>
+    <string name="auto_events_remind_time">Alert time</string>
+    <string name="auto_events_same_day">Same day</string>
+    <string name="auto_events_one_day_before">1 day before</string>
+    <string name="auto_events_days_before">%1$d days before</string>
+    <string name="auto_events_event_today">Today</string>
+    <string name="auto_events_event_tomorrow">Tomorrow</string>
+    <string name="auto_events_event_in_days">In %1$d days</string>
 </resources>

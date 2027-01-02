@@ -60,6 +60,7 @@
     <string name="events_add_notification">Añadir notificación</string>
     <string name="events_reminder_line">Llegó la fecha límite de actividad de tu línea. Haz una recarga para mantenerla activa.</string>
     <string name="events_reminder_recharge">Llegó la fecha límite para recargar. Recarga tu saldo para renovar su vigencia.</string>
+    <string name="events_reminder_recharge_limit_available">Tu cupo mensual de recarga nacional ya se reinició y vuelve a estar disponible.</string>
     <string name="events_reminder_voice">Tu plan de voz ha expirado. Compra un nuevo plan para seguir llamando con minutos incluidos.</string>
     <string name="events_reminder_sms">Tu plan de SMS ha expirado. Compra otro paquete si necesitas seguir enviando mensajes.</string>
     <string name="events_reminder_data">Tu plan de datos ha expirado. Activa una nueva oferta para seguir navegando.</string>
@@ -88,6 +89,7 @@
     <string name="events_todus_expiry">Vence el plan toDus</string>
     <string name="events_daily_expiry">Vence el paquete diario</string>
     <string name="events_night_bonus_expiry">Vence el bono nocturno</string>
+    <string name="events_recharge_limit_available">Se reinicia cupo de recarga</string>
 
     <!-- Connection & Network Status -->
     <string name="network_no_signal">Sin señal — el USSD no funcionará</string>
@@ -886,4 +888,18 @@
     <string name="update_banner_available">Versión %1$s disponible · Tu versión puede fallar ante cambios de ETECSA. Toca para actualizar.</string>
     <string name="options_update_warning_title">¡Importante: versión desactualizada!</string>
     <string name="options_update_warning_body">Si sigues usando una versión antigua, los códigos USSD, tarifas o lecturas del dashboard pueden dejar de funcionar o mostrar datos incorrectos tras cambios de ETECSA. Actualiza cuanto antes para evitar errores.</string>
+
+    <!-- Automatic Event Notifications -->
+    <string name="notif_channel_auto_events">Alertas de vencimiento</string>
+    <string name="auto_events_section">Notificaciones automáticas de eventos</string>
+    <string name="auto_events_title">Alertar vencimientos del dashboard</string>
+    <string name="auto_events_desc">Te avisa antes de que venzan tus planes, bonos, línea o se reinicie tu cupo mensual de recarga.</string>
+    <string name="auto_events_remind_before">Recordarme</string>
+    <string name="auto_events_remind_time">Hora del aviso</string>
+    <string name="auto_events_same_day">El mismo día</string>
+    <string name="auto_events_one_day_before">1 día antes</string>
+    <string name="auto_events_days_before">%1$d días antes</string>
+    <string name="auto_events_event_today">Hoy</string>
+    <string name="auto_events_event_tomorrow">Mañana</string>
+    <string name="auto_events_event_in_days">En %1$d días</string>
 </resources>

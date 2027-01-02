@@ -63,6 +63,10 @@ class SettingsDataStore(private val context: Context) {
     private val staleDaysThresholdKey = intPreferencesKey("stale_days_threshold")
     private val autoUpdateCheckKey = stringPreferencesKey("auto_update_check")
     private val lastSuccessfulUpdateCheckAtKey = longPreferencesKey("last_successful_update_check_at")
+    private val autoEventNotificationsEnabledKey = booleanPreferencesKey("auto_event_notifications_enabled")
+    private val autoEventNotifyDaysBeforeKey = intPreferencesKey("auto_event_notify_days_before")
+    private val autoEventNotifyHourKey = intPreferencesKey("auto_event_notify_hour")
+    private val autoEventNotifyMinuteKey = intPreferencesKey("auto_event_notify_minute")
 
     /** Ask automatically once, even when multiple SIM cards are displayed. */
     suspend fun claimNumberPermissionPrompt(): Boolean {
@@ -150,6 +154,19 @@ class SettingsDataStore(private val context: Context) {
     // "unlocked" (default), "playstore", or "none"
     val autoUpdateCheck = context.dataStore.data.map { it[autoUpdateCheckKey] ?: "unlocked" }
     val lastSuccessfulUpdateCheckAt = context.dataStore.data.map { it[lastSuccessfulUpdateCheckAtKey] ?: 0L }
+
+    val autoEventNotificationsEnabled: Flow<Boolean> = context.dataStore.data.map {
+        it[autoEventNotificationsEnabledKey] ?: false
+    }
+    val autoEventNotifyDaysBefore: Flow<Int> = context.dataStore.data.map {
+        it[autoEventNotifyDaysBeforeKey] ?: 1
+    }
+    val autoEventNotifyHour: Flow<Int> = context.dataStore.data.map {
+        it[autoEventNotifyHourKey] ?: 9
+    }
+    val autoEventNotifyMinute: Flow<Int> = context.dataStore.data.map {
+        it[autoEventNotifyMinuteKey] ?: 0
+    }
 
     suspend fun setThemeMode(mode: ThemeMode) {
         context.dataStore.edit { it[themeModeKey] = mode.name }
@@ -258,6 +275,21 @@ class SettingsDataStore(private val context: Context) {
 
     suspend fun setLastSuccessfulUpdateCheckAt(timeMillis: Long) {
         context.dataStore.edit { it[lastSuccessfulUpdateCheckAtKey] = timeMillis }
+    }
+
+    suspend fun setAutoEventNotificationsEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[autoEventNotificationsEnabledKey] = enabled }
+    }
+
+    suspend fun setAutoEventNotifyDaysBefore(days: Int) {
+        context.dataStore.edit { it[autoEventNotifyDaysBeforeKey] = days.coerceAtLeast(0) }
+    }
+
+    suspend fun setAutoEventNotifyTime(hour: Int, minute: Int) {
+        context.dataStore.edit {
+            it[autoEventNotifyHourKey] = hour.coerceIn(0, 23)
+            it[autoEventNotifyMinuteKey] = minute.coerceIn(0, 59)
+        }
     }
 
     companion object {

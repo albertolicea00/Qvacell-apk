@@ -60,6 +60,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".receiver.AutoEventAlarmReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".receiver.BootCompletedReceiver"
             android:exported="true">
             <intent-filter>
