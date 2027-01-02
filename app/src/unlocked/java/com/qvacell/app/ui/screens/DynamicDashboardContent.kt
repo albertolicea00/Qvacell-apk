@@ -306,7 +306,12 @@ fun DynamicDashboardContent(
                 val data = values[FieldTypes.DATA_DATOS_MB]
                 val daily = values[FieldTypes.DATA_DIARIA_MB]
                 val todus = values[FieldTypes.DATA_TODUS_MB]
-                val dataExpiry = data.expiryFrom(values[FieldTypes.DATA_DATOS_DAYS], zone)
+                val smsExpiryNotice = values[FieldTypes.DATA_EXPIRY_SMS]?.takeIf {
+                    it.capturedAt >= maxOf(data?.capturedAt ?: 0L, values[FieldTypes.DATA_DATOS_DAYS]?.capturedAt ?: 0L,
+                        values[FieldTypes.DATA_DATOS_ACTIVE]?.capturedAt ?: 0L, mainCheckedAt ?: 0L)
+                }
+                val dataExpiry = smsExpiryNotice.recordedBonusExpiry()
+                    ?: data.expiryFrom(values[FieldTypes.DATA_DATOS_DAYS], zone)
                 val todusExpiry = todus.expiryFrom(values[FieldTypes.DATA_TODUS_DAYS], zone)
                 val dailyExpiry = daily.dailyExpiry()
                 val dataExpired = dataExpiry.hasExpiredBy(today)
@@ -316,6 +321,7 @@ fun DynamicDashboardContent(
                     values[FieldTypes.DATA_TARIFF_ACTIVE]?.capturedAt,
                     values[FieldTypes.DATA_PLAN_ACTIVE]?.capturedAt,
                     data?.capturedAt,
+                    smsExpiryNotice?.capturedAt,
                     daily?.capturedAt,
                     todus?.capturedAt,
                     mainCheckedAt

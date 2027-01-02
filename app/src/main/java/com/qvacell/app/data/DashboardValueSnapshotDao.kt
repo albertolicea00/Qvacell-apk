@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface DashboardValueSnapshotDao {
     // No @Update/@Delete exposed — append-only by construction, history is never pruned.
+    @Query("SELECT EXISTS(SELECT 1 FROM dashboard_value_snapshots WHERE sourceSignalId = :signal AND capturedAt = :time)")
+    suspend fun hasReading(signal: String, time: Long): Boolean
+
     @Insert
     suspend fun insert(snapshot: DashboardValueSnapshot): Long
 

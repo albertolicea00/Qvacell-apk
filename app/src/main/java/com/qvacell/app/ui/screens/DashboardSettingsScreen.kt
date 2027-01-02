@@ -58,7 +58,6 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
     val loadingStyle by settings.dashboardLoadingStyle.collectAsStateWithLifecycle(initialValue = "sweep")
     val smsCaptureEnabled by settings.smsCaptureEnabled.collectAsStateWithLifecycle(initialValue = false)
     val smsHistoryEnabled by settings.smsHistoryEnabled.collectAsStateWithLifecycle(initialValue = false)
-    val hasRunSmsBackfill by settings.hasRunSmsBackfill.collectAsStateWithLifecycle(initialValue = false)
 
     var showCardTapModeSheet by remember { mutableStateOf(false) }
     var showLoadingStyleSheet by remember { mutableStateOf(false) }
@@ -80,10 +79,7 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
     ) { _ ->
         val smsGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECEIVE_SMS) ==
             PackageManager.PERMISSION_GRANTED
-        val callLogGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALL_LOG) ==
-            PackageManager.PERMISSION_GRANTED
         scope.launch { settings.setSmsCaptureEnabled(smsGranted) }
-        DashboardCapture.scheduleEstimationIfEnabled(context, smsGranted && callLogGranted)
     }
 
     fun enableSmsHistory() {
@@ -91,10 +87,7 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
         historyImporting = true
         scope.launch {
             try {
-                if (hasRunSmsBackfill) {
-                    settings.setSmsHistoryEnabled(true)
-                } else if (DashboardCapture.triggerSmsBackfill(context, dashboardRepository)) {
-                    settings.setHasRunSmsBackfill(true)
+                if (DashboardCapture.triggerSmsBackfill(context, dashboardRepository)) {
                     settings.setSmsHistoryEnabled(true)
                 } else {
                     Toast.makeText(context, context.getString(R.string.dashboard_setting_sms_history_error), Toast.LENGTH_SHORT).show()
@@ -156,13 +149,11 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
                                 if (checked) {
                                     newSmsPermissionLauncher.launch(
                                         arrayOf(
-                                            Manifest.permission.RECEIVE_SMS,
-                                            Manifest.permission.READ_CALL_LOG
+                                            Manifest.permission.RECEIVE_SMS
                                         )
                                     )
                                 } else {
                                     scope.launch { settings.setSmsCaptureEnabled(false) }
-                                    DashboardCapture.scheduleEstimationIfEnabled(context, false)
                                 }
                             }
                         )
@@ -179,7 +170,7 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
                             enabled = !historyImporting,
                             onCheckedChange = { checked ->
                                 if (checked) {
-                                    if (hasRunSmsBackfill || ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS) ==
+                                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS) ==
                                         PackageManager.PERMISSION_GRANTED
                                     ) enableSmsHistory()
                                     else smsHistoryPermissionLauncher.launch(Manifest.permission.READ_SMS)
@@ -319,7 +310,10 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
                 TextButton(onClick = {
                     showFinalClearDashboardDataDialog = false
                     scope.launch {
-                        runCatching { dashboardRepository.clearCollectedData() }
+                        runCatching {
+                            dashboardRepository.clearCollectedData()
+                            settings.setSmsHistoryEnabled(false)
+                        }
                             .onSuccess {
                                 Toast.makeText(context, R.string.dashboard_setting_clear_data_done, Toast.LENGTH_SHORT).show()
                             }

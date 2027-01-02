@@ -1,31 +1,48 @@
 package com.qvacell.app.parsing
 
-/** Classifies and parses an unsolicited SMS body, since (unlike a USSD response) it isn't tied
- *  to a code the app just dialed. */
-interface SmsBodyParser {
-    val smsSignalId: String
-    fun matches(rawSmsBody: String, sender: String): Boolean
-    fun parse(rawSmsBody: String): ParseResult<List<ParsedDashboardValue>>
-}
-
-/**
- * STUB — [matches] always false (contributes zero SMS signal rather than guessing), [parse]
- * always [ParseResult.Unresolved]. Placeholder awaiting real ETECSA SMS sender/body samples for
- * [smsSignalId]. Replace the registry entry in [SmsParsers] when those arrive.
- */
-class StubSmsBodyParser(override val smsSignalId: String) : SmsBodyParser {
-    override fun matches(rawSmsBody: String, sender: String): Boolean = false
-    override fun parse(rawSmsBody: String): ParseResult<List<ParsedDashboardValue>> = ParseResult.Unresolved()
-}
+import com.qvacell.app.data.FieldTypes
+import java.time.LocalDate
+import java.time.ZoneId
 
 object SmsParsers {
-    val KNOWN_SIGNAL_IDS = listOf(
-        "etecsa-balance-alert",
-        "etecsa-deduction-notice",
-        "etecsa-limit-date"
-    )
+    private val balance = Regex("""\bsaldo (?:actual|principal)\s*:?\s*(\d{1,9}(?:[.,]\d{1,2})?)(?:\s*cup)?(?=[,;]\s|\.?$| linea)""")
+    private val activation = Regex("""ud\.? tiene (\d{1,9}(?:[.,]\d{1,2})?) de saldo por activar el servicio""")
+    private val insufficient = Regex("""transferencia de saldo fallida\. ud\.? tiene solo (\d{1,9}(?:[.,]\d{1,2})?) cup\.?""")
+    private val expiry = Regex("""alerta\. su (?:plan|paquete) de datos vence el (\d\d-\d\d-\d{2,4})\..*""")
+    private val dates = Regex("""linea activa hasta (\d{4}-\d\d-\d\d),? vence (\d{4}-\d\d-\d\d)""")
+    private val limit = Regex("""usted alcanzo el monto de recarga permitido en \d+ dias \((\d{1,6}) cup\), puede recargar posterior al dia (\d\d-\d\d-\d{2,4})\.?""")
 
-    private val registry: List<SmsBodyParser> = KNOWN_SIGNAL_IDS.map { StubSmsBodyParser(it) }
+    fun parse(sender: String, body: String): List<ParsedDashboardValue> {
+        if (sender.trim().lowercase() !in setOf("etecsa", "cubacel")) return emptyList()
+        val text = UssdTextNormalizer.normalize(body).lowercase().trim().replace(Regex("""\s+"""), " ")
+        expiry.matchEntire(text)?.let {
+            val date = NationalRechargeLimitParser.parseDateDmy(it.groupValues[1]) ?: return emptyList()
+            return listOf(ParsedDashboardValue(FieldTypes.DATA_EXPIRY_SMS, dateValue = date))
+        }
+        limit.matchEntire(text)?.let {
+            val utc = NationalRechargeLimitParser.parseDateDmy(it.groupValues[2]) ?: return emptyList()
+            val date = java.time.Instant.ofEpochMilli(utc).atZone(java.time.ZoneOffset.UTC)
+                .withZoneSameLocal(ZoneId.systemDefault()).toInstant().toEpochMilli()
+            return listOf(
+                ParsedDashboardValue(FieldTypes.NATIONAL_RECHARGE_LIMIT_AMOUNT, numericValue = it.groupValues[1].toDouble(), unit = "CUP"),
+                ParsedDashboardValue(FieldTypes.NATIONAL_RECHARGE_LIMIT_REACHED, numericValue = 1.0),
+                ParsedDashboardValue(FieldTypes.NATIONAL_RECHARGE_LIMIT_AVAILABLE_FROM, dateValue = date)
+            )
+        }
+        // Bundles activated on first use are not a reading of remaining quota.
+        val amount = (balance.find(text) ?: activation.find(text) ?: insufficient.matchEntire(text))
+            ?.groupValues?.get(1) ?: return emptyList()
+        return buildList {
+            add(ParsedDashboardValue(FieldTypes.MAIN_BALANCE, numericValue = NationalRechargeLimitParser.parseAmount(amount), unit = "CUP"))
+            dates.find(text)?.destructured?.let { (active, due) ->
+                addDate(FieldTypes.LINE_ACTIVE_UNTIL, active)
+                addDate(FieldTypes.ACCOUNT_DUE_DATE, due)
+            }
+        }
+    }
 
-    fun all(): List<SmsBodyParser> = registry
+    private fun MutableList<ParsedDashboardValue>.addDate(field: String, iso: String) {
+        val date = runCatching { LocalDate.parse(iso) }.getOrNull() ?: return
+        add(ParsedDashboardValue(field, dateValue = date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()))
+    }
 }

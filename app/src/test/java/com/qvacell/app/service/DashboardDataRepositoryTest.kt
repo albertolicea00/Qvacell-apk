@@ -211,13 +211,35 @@ class DashboardDataRepositoryTest {
 
     @Test
     fun `recordSmsBody uses the message's own timestamp, not wall-clock now`() = runTest {
-        // No SMS parser matches yet (stubs), so no value/anchor is recorded — this asserts the
-        // call completes without throwing and touches nothing when nothing matches.
-        repository.recordSmsBody("12345", "cualquier cuerpo de SMS", messageTimestamp = 123L)
+        repository.recordSmsBody("12345", "cualquier cuerpo de SMS", messageTimestamp = 123L, subscriptionId = 1)
 
         repository.observeCurrentValues().test {
             val values = awaitItem()
             assertEquals(0, values.size)
         }
+    }
+
+    @Test fun smsBackfillIsIdempotentAndScoped() = runTest {
+        repeat(2) {
+            repository.recordSmsBody("Cubacel", "Saldo actual 5.00 CUP", 300L, 1)
+            repository.recordSmsBody("ETECSA", "Saldo actual 12 CUP", 100L, 1)
+        }
+        assertEquals(2, db.dashboardValueSnapshotDao().getAll().size)
+        assertEquals(300L, repository.getCurrentValues(1)[FieldTypes.MAIN_BALANCE]?.capturedAt)
+        assertNull(repository.getCurrentValues(2)[FieldTypes.MAIN_BALANCE])
+    }
+
+    @Test fun olderImportCannotReplaceUssdAndNewSmsPreservesPackages() = runTest {
+        val reply = "Saldo: 80 CUP. Datos: 57.50 MB. Voz: 00:45:00. SMS: 57"
+        repository.recordUssdParse("main-balance", reply, capturedAt = 200L, subscriptionId = 2)
+        repository.recordSmsBody("Cubacel", "Saldo actual 25 CUP", 100L, 2)
+        assertEquals(80.0, repository.getCurrentValues(2)[FieldTypes.MAIN_BALANCE]?.numericValue)
+        repository.recordSmsBody("ETECSA", "Saldo actual 9.05 CUP", 300L, 2)
+        val updated = repository.getCurrentValues(2)
+        assertEquals(9.05, updated[FieldTypes.MAIN_BALANCE]?.numericValue)
+        assertEquals(SourceKind.SMS_REAL, updated[FieldTypes.MAIN_BALANCE]?.sourceKind)
+        assertEquals(57.0, updated[FieldTypes.SMS_COUNT_REMAINING]?.numericValue)
+        assertEquals(57.5, updated[FieldTypes.DATA_DATOS_MB]?.numericValue)
+        assertEquals("00:45:00", updated[FieldTypes.VOICE_MINUTES_REMAINING]?.textValue)
     }
 }
