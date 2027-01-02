@@ -52,8 +52,15 @@ fun RechargeLimitCard(
     val parsedAvailableDate = parseDmyDate(availableFrom)
     val rawDaysUntilAvailable = parsedAvailableDate?.let { ChronoUnit.DAYS.between(LocalDate.now(), it) }
     val hasData = lastUpdatedAt != null
-    val canRechargeNow = hasData && (!reached || (rawDaysUntilAvailable != null && rawDaysUntilAvailable <= 0L))
-    val waitingForDate = hasData && reached && (rawDaysUntilAvailable == null || rawDaysUntilAvailable > 0L)
+    val cycleResetPassed = hasData && rawDaysUntilAvailable != null && rawDaysUntilAvailable <= 0L
+    val canRechargeNow = hasData && (!reached || cycleResetPassed)
+    val waitingForDate = hasData && reached && !cycleResetPassed
+    val availableAllowance = when {
+        !hasData -> "--"
+        waitingForDate -> "0 CUP"
+        cycleResetPassed -> if (reached && limitAmount != "--") limitAmount else "360 CUP"
+        else -> limitAmount
+    }
     val readyGreen = Color(0xFF43A047)
     val cardShape = RoundedCornerShape(20.dp)
     Card(
@@ -119,20 +126,25 @@ fun RechargeLimitCard(
                         }
                     }
                 }
-                val subtitle = when {
+                Text(
+                    stringResource(R.string.dashboard_recharge_available_amount, availableAllowance),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(top = 3.dp)
+                )
+                val dateLine = when {
                     waitingForDate && parsedAvailableDate != null ->
                         stringResource(R.string.dashboard_can_recharge_on, formatSpanishDate(parsedAvailableDate))
-                    canRechargeNow && reached && parsedAvailableDate != null ->
-                        stringResource(R.string.dashboard_recharge_available_since, formatSpanishDate(parsedAvailableDate))
+                    cycleResetPassed && parsedAvailableDate != null ->
+                        stringResource(R.string.dashboard_recharge_reset_since, formatSpanishDate(parsedAvailableDate))
                     canRechargeNow && !reached && parsedAvailableDate != null ->
-                        stringResource(R.string.dashboard_recharge_available_until, limitAmount, formatSpanishDate(parsedAvailableDate))
-                    canRechargeNow && !reached && limitAmount != "--" ->
-                        stringResource(R.string.dashboard_recharge_available_amount, limitAmount)
+                        stringResource(R.string.dashboard_recharge_resets_on, formatSpanishDate(parsedAvailableDate))
                     else -> null
                 }
-                if (subtitle != null) {
+                if (dateLine != null) {
                     Text(
-                        subtitle,
+                        dateLine,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 2.dp)
@@ -162,7 +174,7 @@ fun RechargeLimitCard(
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
-                canRechargeNow && reached -> {
+                cycleResetPassed -> {
                     val dayUnit = stringResource(R.string.dashboard_days_unit)
                     Text(
                         buildAnnotatedString {

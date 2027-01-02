@@ -798,9 +798,9 @@
     <string name="dashboard_updated_hours_ago">Updated %1$d h ago</string>
     <string name="dashboard_can_recharge_on">Can recharge on %1$s</string>
     <string name="dashboard_can_recharge_now">You can recharge now</string>
-    <string name="dashboard_recharge_available_since">Available since %1$s</string>
+    <string name="dashboard_recharge_reset_since">Allowance reset since %1$s</string>
     <string name="dashboard_recharge_available_amount">Available allowance: %1$s</string>
-    <string name="dashboard_recharge_available_until">Allowance: %1$s · until %2$s</string>
+    <string name="dashboard_recharge_resets_on">Resets on %1$s</string>
     <string name="dashboard_day_unit">day</string>
     <string name="dashboard_days_unit">days</string>
     <string name="network_searching">Searching for network...</string>
