@@ -86,8 +86,7 @@ fun EtecsaGuideScreen(onBack: () -> Unit) {
                 title = stringResource(R.string.etecsa_guide_apn_title),
                 subtitle = stringResource(R.string.etecsa_guide_apn_sub),
                 icon = Icons.Filled.SettingsCell,
-                body = stringResource(R.string.etecsa_guide_apn_body),
-                initiallyExpanded = true
+                body = stringResource(R.string.etecsa_guide_apn_body)
             )
 
             GuideSectionCard(

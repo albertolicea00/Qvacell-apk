@@ -365,13 +365,6 @@ fun OptionsScreen(onNavigate: (OptionsDestination) -> Unit) {
                         icon = Icons.Filled.Wifi,
                         onClick = { onNavigate(OptionsDestination.WifiRooms) }
                     )
-                    OptionsDivider()
-                    OptionsRow(
-                        headline = stringResource(R.string.etecsa_guide_title),
-                        supporting = stringResource(R.string.etecsa_guide_entry_desc),
-                        icon = Icons.AutoMirrored.Filled.MenuBook,
-                        onClick = { onNavigate(OptionsDestination.EtecsaGuide) }
-                    )
                     // OptionsDivider()
                     // OptionsRow(
                     //     headline = stringResource(R.string.options_tools_directory),
@@ -550,6 +543,13 @@ fun OptionsScreen(onNavigate: (OptionsDestination) -> Unit) {
                         supporting = stringResource(R.string.options_about_help_desc),
                         icon = Icons.AutoMirrored.Filled.Help,
                         onClick = { onNavigate(OptionsDestination.Help) }
+                    )
+                    OptionsDivider()
+                    OptionsRow(
+                        headline = stringResource(R.string.etecsa_guide_title),
+                        supporting = stringResource(R.string.etecsa_guide_entry_desc),
+                        icon = Icons.AutoMirrored.Filled.MenuBook,
+                        onClick = { onNavigate(OptionsDestination.EtecsaGuide) }
                     )
                     OptionsDivider()
                     OptionsRow(
