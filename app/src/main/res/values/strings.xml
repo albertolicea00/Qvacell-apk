@@ -772,8 +772,8 @@
     <string name="onboarding_sim_title">Configura tus SIM</string>
     <string name="onboarding_sim_subtitle">Indica si cada línea es personal o corporativa y elige la SIM principal para llamadas y USSD.</string>
     <string name="onboarding_sim_make_primary">Toca aquí para hacerla principal</string>
-    <string name="onboarding_sim_number_permission">Falta el permiso de Teléfono para leer el número. Puedes continuar sin él.</string>
-    <string name="onboarding_sim_number_missing">Android no proporcionó el número de esta SIM. Puedes continuar sin él.</string>
+    <string name="onboarding_sim_number_permission">Falta el permiso de Teléfono para leer los números de las SIM. Puedes continuar sin darlo.</string>
+    <string name="onboarding_sim_number_missing">Android no pudo mostrar todos los números de las SIM. Puedes continuar de todas formas.</string>
     <string name="onboarding_sim_permission">Permite el acceso al estado del teléfono para detectar tus SIM.</string>
     <string name="onboarding_sim_detect">Detectar SIM</string>
     <string name="code_value">Valor</string>

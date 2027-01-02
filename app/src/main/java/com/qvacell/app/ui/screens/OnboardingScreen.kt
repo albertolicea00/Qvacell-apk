@@ -86,6 +86,8 @@ import com.qvacell.app.service.DialService
 import com.qvacell.app.service.OnboardingDataPrefetch
 import com.qvacell.app.service.SimUtils
 import com.qvacell.app.ui.components.SimDetailsRow
+import com.qvacell.app.ui.components.SimNumberWarning
+import com.qvacell.app.ui.components.rememberSimNumber
 import com.qvacell.app.ui.components.rememberSimNumberRequest
 import kotlinx.coroutines.launch
 
@@ -346,6 +348,7 @@ private fun PageLayout(
     buttonLabel: String? = null,
     onButton: (() -> Unit)?,
     buttonEnabled: Boolean = true,
+    aboveButton: @Composable () -> Unit = {},
     skipLabel: String? = null,
     onSkip: (() -> Unit)? = null
 ) {
@@ -406,6 +409,7 @@ private fun PageLayout(
         Spacer(Modifier.weight(1f))
 
         if (onButton != null) {
+            aboveButton()
             Button(
                 onClick = onButton,
                 enabled = buttonEnabled,
@@ -571,6 +575,7 @@ private fun SimSetupPage(
 ) {
     val context = LocalContext.current
     val requestNumber = rememberSimNumberRequest()
+    val numbers = sims.map { rememberSimNumber(it, requestNumber == null) }
     val effectiveSlot = SimUtils.resolveSelectedSlot(context, selectedSlot)
     val canContinue = effectiveSlot >= 0 && sims.all {
         it.subscriptionId in lineTypes || it.subscriptionId.toString() in appearances
@@ -580,7 +585,7 @@ private fun SimSetupPage(
         title = stringResource(R.string.onboarding_sim_title),
         subtitle = stringResource(R.string.onboarding_sim_subtitle),
         content = {
-            sims.forEach { sim ->
+            sims.forEachIndexed { index, sim ->
                 val appearance = appearances[sim.subscriptionId.toString()]
                 val isCorporate = lineTypes[sim.subscriptionId] ?: appearance?.isCorporate
                 val isPrimary = effectiveSlot == sim.simSlotIndex
@@ -603,7 +608,8 @@ private fun SimSetupPage(
                         sim = sim,
                         appearance = appearance,
                         onRequestNumber = requestNumber,
-                        inSetupTour = true
+                        inSetupTour = true,
+                        number = numbers[index]
                     )
                     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
                         Row(
@@ -665,6 +671,11 @@ private fun SimSetupPage(
             }
         },
         onButton = onNext,
+        aboveButton = {
+            if (numbers.any { it == null }) {
+                SimNumberWarning(missingPermission = requestNumber != null)
+            }
+        },
         buttonEnabled = canContinue
     )
 }

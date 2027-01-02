@@ -59,10 +59,10 @@ internal fun SimDetailsRow(
     appearance: SimAppearance?,
     onRequestNumber: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    inSetupTour: Boolean = false
+    inSetupTour: Boolean = false,
+    number: String? = rememberSimNumber(sim, onRequestNumber == null)
 ) {
     val context = LocalContext.current
-    val number = rememberSimNumber(sim, onRequestNumber == null)
     val carrier = if (isCubacel(sim)) "CUBACEL" else sim.carrierName?.toString()?.trim()?.ifBlank { null }
     val slot = stringResource(R.string.sim_details_slot, sim.simSlotIndex + 1)
     val name = appearance?.name?.trim()?.takeIf { it.isNotEmpty() }
@@ -100,12 +100,7 @@ internal fun SimDetailsRow(
         },
         supportingContent = {
             if (inSetupTour) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(title)
-                    if (number == null) {
-                        SimNumberWarning(missingPermission = onRequestNumber != null)
-                    }
-                }
+                Text(title)
             } else {
                 SimPhoneNumber(number, onRequestNumber)
             }
@@ -121,8 +116,11 @@ private fun isCubacel(sim: SubscriptionInfo) = if (Build.VERSION.SDK_INT >= 29) 
 }
 
 @Composable
-private fun SimNumberWarning(missingPermission: Boolean) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+internal fun SimNumberWarning(missingPermission: Boolean) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
         Icon(
             Icons.Filled.Warning,
             contentDescription = null,
@@ -140,7 +138,7 @@ private fun SimNumberWarning(missingPermission: Boolean) {
 }
 
 @Composable
-private fun rememberSimNumber(sim: SubscriptionInfo, permissionGranted: Boolean): String? {
+internal fun rememberSimNumber(sim: SubscriptionInfo, permissionGranted: Boolean): String? {
     val context = LocalContext.current
     return remember(context, sim, permissionGranted) {
         SimUtils.getPhoneNumber(context, sim)?.let {
