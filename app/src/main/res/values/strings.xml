@@ -929,4 +929,23 @@
     <string name="monitor_notif_title">Qvacell en vivo</string>
     <string name="monitor_notif_empty">Sin datos capturados todavía</string>
     <string name="monitor_notif_stop">Detener</string>
+
+    <!-- Quick Settings Tiles -->
+    <string name="options_shortcuts_tiles_title">Panel rápido (Quick Settings)</string>
+    <string name="options_shortcuts_tiles_desc">Añade accesos directos USSD a la cortina rápida de Android</string>
+    <string name="qs_tiles_screen_title">Panel rápido</string>
+    <string name="qs_tiles_intro">Configura hasta 4 mosaicos para la cortina de ajustes rápidos de Android. Cada uno marca un código USSD directamente desde cualquier pantalla.</string>
+    <string name="qs_tile_slot_1">Qvacell 1</string>
+    <string name="qs_tile_slot_2">Qvacell 2</string>
+    <string name="qs_tile_slot_3">Qvacell 3</string>
+    <string name="qs_tile_slot_4">Qvacell 4</string>
+    <string name="qs_tile_slot_header">Mosaico %1$d</string>
+    <string name="qs_tile_change_code">Cambiar código</string>
+    <string name="qs_tile_add_button">Añadir al panel rápido</string>
+    <string name="qs_tile_added">Mosaico añadido al panel rápido</string>
+    <string name="qs_tile_already_added">Este mosaico ya está en el panel rápido</string>
+    <string name="qs_tile_add_manual">Desliza la cortina rápida dos veces, toca Editar y arrastra «%1$s».</string>
+    <string name="qs_tile_sim_default">SIM predeterminada</string>
+    <string name="qs_tile_sim_slot">SIM %1$d</string>
+    <string name="qs_tile_picker_title">Elegir código USSD</string>
 </resources>

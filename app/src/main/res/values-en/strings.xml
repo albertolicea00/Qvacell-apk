@@ -929,4 +929,23 @@
     <string name="monitor_notif_title">Qvacell live</string>
     <string name="monitor_notif_empty">No dashboard data captured yet</string>
     <string name="monitor_notif_stop">Stop</string>
+
+    <!-- Quick Settings Tiles -->
+    <string name="options_shortcuts_tiles_title">Quick Settings tiles</string>
+    <string name="options_shortcuts_tiles_desc">Add USSD shortcuts to Android\'s Quick Settings shade</string>
+    <string name="qs_tiles_screen_title">Quick Settings</string>
+    <string name="qs_tiles_intro">Configure up to 4 tiles for Android\'s Quick Settings shade. Each tile dials a USSD code directly from any screen.</string>
+    <string name="qs_tile_slot_1">Qvacell 1</string>
+    <string name="qs_tile_slot_2">Qvacell 2</string>
+    <string name="qs_tile_slot_3">Qvacell 3</string>
+    <string name="qs_tile_slot_4">Qvacell 4</string>
+    <string name="qs_tile_slot_header">Tile %1$d</string>
+    <string name="qs_tile_change_code">Change code</string>
+    <string name="qs_tile_add_button">Add to Quick Settings</string>
+    <string name="qs_tile_added">Tile added to Quick Settings</string>
+    <string name="qs_tile_already_added">This tile is already in Quick Settings</string>
+    <string name="qs_tile_add_manual">Swipe down Quick Settings twice, tap Edit, and drag “%1$s”.</string>
+    <string name="qs_tile_sim_default">Default SIM</string>
+    <string name="qs_tile_sim_slot">SIM %1$d</string>
+    <string name="qs_tile_picker_title">Pick USSD code</string>
 </resources>

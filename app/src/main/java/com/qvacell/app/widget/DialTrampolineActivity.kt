@@ -16,10 +16,12 @@ class DialTrampolineActivity : Activity() {
             val code = repository.findCodeById(codeId)
             if (code != null) {
                 val dialCode = code.resolvedCode()
-                val simSlot = if (widgetId >= 0) {
-                    val slot = WidgetPrefs.getSimSlot(this, widgetId)
-                    if (slot >= 0) slot else null
-                } else null
+                val extraSimSlot = intent.getIntExtra(EXTRA_SIM_SLOT, -1)
+                val simSlot = when {
+                    extraSimSlot >= 0 -> extraSimSlot
+                    widgetId >= 0 -> WidgetPrefs.getSimSlot(this, widgetId).takeIf { it >= 0 }
+                    else -> null
+                }
                 if (DialService.hasCallPermission(this)) {
                     DialService.dialDirect(this, dialCode, simSlot)
                 } else {
@@ -33,5 +35,6 @@ class DialTrampolineActivity : Activity() {
     companion object {
         const val EXTRA_CODE_ID = "code_id"
         const val EXTRA_WIDGET_ID = "widget_id"
+        const val EXTRA_SIM_SLOT = "sim_slot"
     }
 }
