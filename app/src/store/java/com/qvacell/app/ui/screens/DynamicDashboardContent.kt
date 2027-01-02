@@ -43,7 +43,7 @@ private const val GITHUB_RELEASES_URL = "https://github.com/albertolicea00/qvace
 fun DynamicDashboardContent(
     repository: CatalogRepository,
     dashboardRepository: DashboardDataRepository,
-    cardTapMode: String = "tap_confirm"
+    cardTapMode: String = "double_tap"
 ) {
     val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()

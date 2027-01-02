@@ -65,7 +65,7 @@ fun HomeQuickActionsScreen(
     val settings = remember { SettingsDataStore(context) }
     val dashboardRepository = remember { DashboardDataRepository(context) }
     val quickActionsStyle by settings.quickActionsStyle.collectAsStateWithLifecycle(initialValue = "filled")
-    val cardTapMode by settings.cardTapMode.collectAsStateWithLifecycle(initialValue = "tap_confirm")
+    val cardTapMode by settings.cardTapMode.collectAsStateWithLifecycle(initialValue = "double_tap")
     val manualHiddenSections by settings.manualHiddenSections.collectAsStateWithLifecycle(initialValue = emptySet())
 
     var showHomeMenu by remember { mutableStateOf(false) }

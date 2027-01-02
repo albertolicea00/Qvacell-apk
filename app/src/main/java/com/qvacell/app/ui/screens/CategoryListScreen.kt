@@ -119,7 +119,7 @@ fun CategoryListScreen(
                 showSearchAction = true,
                 onBack = onBack,
                 extraActions = {
-                    if (onBack == null) SimSelectorIcon()
+                    if (onBack == null && categoryId != "helplines") SimSelectorIcon()
                     if (categoryId == "purchase" && onNavigateToSms != null) {
                         IconButton(onClick = { showPurchaseMenu = true }, modifier = Modifier.size(36.dp)) {
                             Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.action_menu), modifier = Modifier.size(22.dp))

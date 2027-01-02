@@ -15,7 +15,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
-val LocalDashboardCardTapMode = compositionLocalOf { "tap_confirm" }
+val LocalDashboardCardTapMode = compositionLocalOf { "double_tap" }
 
 @Composable
 fun Modifier.dashboardQueryGesture(onQuery: () -> Unit): Modifier {

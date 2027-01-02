@@ -113,9 +113,9 @@ class SettingsDataStore(private val context: Context) {
     // "filled" (default), "outline", or "list" for manual-dashboard actions.
     val quickActionsStyle = context.dataStore.data.map { it[quickActionsStyleKey] ?: "filled" }
 
-    // How dashboard cards trigger USSD queries: tap_confirm (default), tap, double_tap,
+    // How dashboard cards trigger USSD queries: double_tap (default), tap_confirm, tap,
     // long_confirm, long, triple_tap.
-    val cardTapMode = context.dataStore.data.map { it[cardTapModeKey] ?: "tap_confirm" }
+    val cardTapMode = context.dataStore.data.map { it[cardTapModeKey] ?: "double_tap" }
     val dashboardLoadingStyle = context.dataStore.data.map { it[dashboardLoadingStyleKey] ?: "sweep" }
 
     // Empty by default, so all manual-dashboard sections are visible.

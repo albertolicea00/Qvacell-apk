@@ -68,7 +68,7 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
     val settings = remember { SettingsDataStore(context) }
     val dashboardRepository = remember { DashboardDataRepository(context) }
 
-    val cardTapMode by settings.cardTapMode.collectAsStateWithLifecycle(initialValue = "tap_confirm")
+    val cardTapMode by settings.cardTapMode.collectAsStateWithLifecycle(initialValue = "double_tap")
     val loadingStyle by settings.dashboardLoadingStyle.collectAsStateWithLifecycle(initialValue = "sweep")
     val smsCaptureEnabled by settings.smsCaptureEnabled.collectAsStateWithLifecycle(initialValue = false)
     val smsHistoryEnabled by settings.smsHistoryEnabled.collectAsStateWithLifecycle(initialValue = false)
@@ -91,9 +91,9 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
         "long_confirm" -> stringResource(R.string.dashboard_setting_long_confirm)
         "long" -> stringResource(R.string.dashboard_setting_long)
         "tap" -> stringResource(R.string.dashboard_setting_tap)
-        "double_tap" -> stringResource(R.string.dashboard_setting_double_tap)
+        "tap_confirm" -> stringResource(R.string.dashboard_setting_tap_confirm)
         "triple_tap" -> stringResource(R.string.dashboard_setting_triple_tap)
-        else -> stringResource(R.string.dashboard_setting_tap_confirm)
+        else -> stringResource(R.string.dashboard_setting_double_tap)
     }
 
     fun enableSmsHistory() {
