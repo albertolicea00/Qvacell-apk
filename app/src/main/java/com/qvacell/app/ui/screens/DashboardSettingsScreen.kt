@@ -58,6 +58,7 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
     val loadingStyle by settings.dashboardLoadingStyle.collectAsStateWithLifecycle(initialValue = "sweep")
     val smsCaptureEnabled by settings.smsCaptureEnabled.collectAsStateWithLifecycle(initialValue = false)
     val smsHistoryEnabled by settings.smsHistoryEnabled.collectAsStateWithLifecycle(initialValue = false)
+    val smsSentEstimateEnabled by settings.smsSentEstimateEnabled.collectAsStateWithLifecycle(initialValue = false)
 
     var showCardTapModeSheet by remember { mutableStateOf(false) }
     var showLoadingStyleSheet by remember { mutableStateOf(false) }
@@ -102,6 +103,12 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) enableSmsHistory()
+    }
+
+    val smsSentPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        scope.launch { settings.setSmsSentEstimateEnabled(granted) }
     }
 
     Scaffold(
@@ -177,6 +184,20 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
                                 } else {
                                     scope.launch { settings.setSmsHistoryEnabled(false) }
                                 }
+                            }
+                        )
+                    }
+                )
+                OptionsDivider()
+                OptionsRow(
+                    headline = stringResource(R.string.usage_sms_experiment),
+                    supporting = stringResource(R.string.usage_sms_description),
+                    trailingContent = {
+                        Switch(
+                            checked = smsSentEstimateEnabled,
+                            onCheckedChange = { enabled ->
+                                if (enabled) smsSentPermissionLauncher.launch(Manifest.permission.READ_SMS)
+                                else scope.launch { settings.setSmsSentEstimateEnabled(false) }
                             }
                         )
                     }
