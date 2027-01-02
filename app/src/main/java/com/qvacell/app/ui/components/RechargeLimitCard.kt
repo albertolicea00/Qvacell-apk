@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -18,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import com.qvacell.app.R
@@ -47,7 +49,12 @@ fun RechargeLimitCard(
     lastUpdatedAt: Long? = null,
     onQuery: (() -> Unit)? = null
 ) {
-    if (!reached) return
+    val parsedAvailableDate = parseDmyDate(availableFrom)
+    val rawDaysUntilAvailable = parsedAvailableDate?.let { ChronoUnit.DAYS.between(LocalDate.now(), it) }
+    val hasData = lastUpdatedAt != null
+    val canRechargeNow = hasData && (!reached || (rawDaysUntilAvailable != null && rawDaysUntilAvailable <= 0L))
+    val waitingForDate = hasData && reached && (rawDaysUntilAvailable == null || rawDaysUntilAvailable > 0L)
+    val readyGreen = Color(0xFF43A047)
     val cardShape = RoundedCornerShape(20.dp)
     Card(
         modifier = Modifier
@@ -64,25 +71,68 @@ fun RechargeLimitCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Top
         ) {
-            val parsedAvailableDate = parseDmyDate(availableFrom)
-            Column {
+            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Filled.Warning,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Text(
-                        stringResource(R.string.dashboard_recharge_limit_card, limitAmount),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 6.dp)
-                    )
+                    when {
+                        canRechargeNow -> {
+                            Icon(
+                                Icons.Filled.CheckCircle,
+                                contentDescription = null,
+                                tint = readyGreen,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                stringResource(R.string.dashboard_can_recharge_now),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = readyGreen,
+                                modifier = Modifier.padding(start = 6.dp)
+                            )
+                        }
+                        waitingForDate -> {
+                            Icon(
+                                Icons.Filled.Warning,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                stringResource(R.string.dashboard_recharge_limit_card, limitAmount),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 6.dp)
+                            )
+                        }
+                        else -> {
+                            Icon(
+                                Icons.Filled.Warning,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                stringResource(R.string.dashboard_recharge_limit),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 6.dp)
+                            )
+                        }
+                    }
                 }
-                if (parsedAvailableDate != null) {
+                val subtitle = when {
+                    waitingForDate && parsedAvailableDate != null ->
+                        stringResource(R.string.dashboard_can_recharge_on, formatSpanishDate(parsedAvailableDate))
+                    canRechargeNow && reached && parsedAvailableDate != null ->
+                        stringResource(R.string.dashboard_recharge_available_since, formatSpanishDate(parsedAvailableDate))
+                    canRechargeNow && !reached && parsedAvailableDate != null ->
+                        stringResource(R.string.dashboard_recharge_available_until, limitAmount, formatSpanishDate(parsedAvailableDate))
+                    canRechargeNow && !reached && limitAmount != "--" ->
+                        stringResource(R.string.dashboard_recharge_available_amount, limitAmount)
+                    else -> null
+                }
+                if (subtitle != null) {
                     Text(
-                        stringResource(R.string.dashboard_can_recharge_on, formatSpanishDate(parsedAvailableDate)),
+                        subtitle,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 2.dp)
@@ -90,29 +140,80 @@ fun RechargeLimitCard(
                 }
                 TimeAgoText(lastUpdatedAt)
             }
-            val daysUntilAvailable = parsedAvailableDate?.let {
-                ChronoUnit.DAYS.between(LocalDate.now(), it)
-            }
-            if (daysUntilAvailable != null) {
-                val dayUnit = stringResource(if (daysUntilAvailable == 1L) R.string.dashboard_day_unit else R.string.dashboard_days_unit)
-                Text(
-                    buildAnnotatedString {
-                        withStyle(
-                            SpanStyle(
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 26.sp
-                            )
-                        ) {
-                            append("$daysUntilAvailable")
-                        }
-                        withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)) {
-                            append(" ")
-                            append(dayUnit)
-                        }
-                    },
-                    style = MaterialTheme.typography.bodySmall
-                )
+            when {
+                waitingForDate && rawDaysUntilAvailable != null -> {
+                    val dayUnit = stringResource(if (rawDaysUntilAvailable == 1L) R.string.dashboard_day_unit else R.string.dashboard_days_unit)
+                    Text(
+                        buildAnnotatedString {
+                            withStyle(
+                                SpanStyle(
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 26.sp
+                                )
+                            ) {
+                                append("$rawDaysUntilAvailable")
+                            }
+                            withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)) {
+                                append(" ")
+                                append(dayUnit)
+                            }
+                        },
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                canRechargeNow && reached -> {
+                    val dayUnit = stringResource(R.string.dashboard_days_unit)
+                    Text(
+                        buildAnnotatedString {
+                            withStyle(
+                                SpanStyle(
+                                    color = readyGreen,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 26.sp
+                                )
+                            ) {
+                                append("0")
+                            }
+                            withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)) {
+                                append(" ")
+                                append(dayUnit)
+                            }
+                        },
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                canRechargeNow && !reached && rawDaysUntilAvailable != null && rawDaysUntilAvailable > 0L -> {
+                    val dayUnit = stringResource(if (rawDaysUntilAvailable == 1L) R.string.dashboard_day_unit else R.string.dashboard_days_unit)
+                    Text(
+                        buildAnnotatedString {
+                            withStyle(
+                                SpanStyle(
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 26.sp
+                                )
+                            ) {
+                                append("$rawDaysUntilAvailable")
+                            }
+                            withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)) {
+                                append(" ")
+                                append(dayUnit)
+                            }
+                        },
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                else -> {
+                    Text(
+                        "--",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 22.sp
+                        )
+                    )
+                }
             }
         }
     }

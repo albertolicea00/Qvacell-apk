@@ -797,6 +797,10 @@
     <string name="dashboard_updated_minutes_ago">Actualizado hace %1$d min</string>
     <string name="dashboard_updated_hours_ago">Actualizado hace %1$d h</string>
     <string name="dashboard_can_recharge_on">Puede recargar el %1$s</string>
+    <string name="dashboard_can_recharge_now">Ya puedes recargar</string>
+    <string name="dashboard_recharge_available_since">Disponible desde el %1$s</string>
+    <string name="dashboard_recharge_available_amount">Cupo disponible: %1$s</string>
+    <string name="dashboard_recharge_available_until">Cupo: %1$s · hasta el %2$s</string>
     <string name="dashboard_day_unit">día</string>
     <string name="dashboard_days_unit">días</string>
     <string name="network_searching">Buscando red...</string>
