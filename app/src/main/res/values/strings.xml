@@ -748,6 +748,7 @@
     <string name="radio_network_help_open_menu">Abrir menú de radio de Android</string>
     <string name="radio_network_help_unavailable">Este teléfono no permite abrir el menú de radio desde Qvacell.</string>
     <string name="options_section_preferences">Preferencias</string>
+    <string name="options_section_shortcuts">Widgets y Atajos</string>
     <string name="options_manage_transfer_pin">Gestionar PIN de Transferencia</string>
     <string name="options_db_unlocked">Buscar en BBDD desbloqueada</string>
     <string name="options_db_hidden">Buscar en BBDD ocultada</string>
@@ -882,5 +883,7 @@
     <string name="etecsa_guide_friends_sub">Tarifa reducida de 5 CUP/min a tus números favoritos</string>
     <string name="etecsa_guide_friends_body">Permite llamar a números móviles Cubacel inscritos con tarifa reducida:\n• Horario normal (7:00 AM – 10:59 PM): 5 CUP/min\n• Horario reducido (11:00 PM – 6:59 AM): 2.50 CUP/min\n\nCondiciones:\n• Activación vía *133#: 25 CUP\n• Los primeros 3 números inscritos son gratis; a partir del 4.º cambio o inscripción cuesta 2.50 CUP.\n• Puedes consultar tu estado marcando *222*264#.</string>
     <string name="etecsa_guide_last_updated">Última verificación de datos: enero 2027</string>
-    <string name="update_banner_available">Nueva versión %1$s disponible. Actualiza para mantener los códigos y tarifas de ETECSA al día.</string>
+    <string name="update_banner_available">Versión %1$s disponible · Tu versión puede fallar ante cambios de ETECSA. Toca para actualizar.</string>
+    <string name="options_update_warning_title">¡Importante: versión desactualizada!</string>
+    <string name="options_update_warning_body">Si sigues usando una versión antigua, los códigos USSD, tarifas o lecturas del dashboard pueden dejar de funcionar o mostrar datos incorrectos tras cambios de ETECSA. Actualiza cuanto antes para evitar errores.</string>
 </resources>

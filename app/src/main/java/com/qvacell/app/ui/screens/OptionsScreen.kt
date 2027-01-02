@@ -523,7 +523,7 @@ fun OptionsScreen(onNavigate: (OptionsDestination) -> Unit) {
             }
 
             item {
-                OptionsSection(header = stringResource(R.string.options_section_about)) {
+                OptionsSection(header = stringResource(R.string.options_section_shortcuts)) {
                     OptionsRow(
                         headline = stringResource(R.string.options_about_widgets),
                         supporting = stringResource(R.string.options_about_widgets_desc),
@@ -537,7 +537,11 @@ fun OptionsScreen(onNavigate: (OptionsDestination) -> Unit) {
                         icon = Icons.Filled.Mic,
                         onClick = { onNavigate(OptionsDestination.VoiceShortcuts) }
                     )
-                    OptionsDivider()
+                }
+            }
+
+            item {
+                OptionsSection(header = stringResource(R.string.options_section_about)) {
                     OptionsRow(
                         headline = stringResource(R.string.help_title),
                         supporting = stringResource(R.string.options_about_help_desc),

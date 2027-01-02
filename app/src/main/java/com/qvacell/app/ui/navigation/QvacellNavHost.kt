@@ -78,6 +78,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -389,26 +390,27 @@ fun QvacellNavHost(startTabRoute: String = BottomTab.Home.route) {
                         }
                     }
                     pendingUpdateInfo?.let { info ->
-                        val bannerColor = MaterialTheme.colorScheme.primary
+                        val updateWarningColor = Color(0xFFFB8C00)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f))
+                                .background(updateWarningColor.copy(alpha = 0.16f))
                                 .clickable(role = Role.Button) { showAutomaticUpdateDialog = true }
                                 .padding(horizontal = 16.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                Icons.Filled.SystemUpdate,
+                                Icons.Filled.Warning,
                                 contentDescription = null,
-                                tint = bannerColor,
+                                tint = updateWarningColor,
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
                                 text = stringResource(R.string.update_banner_available, info.versionName),
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                fontWeight = FontWeight.SemiBold,
+                                color = updateWarningColor,
                                 modifier = Modifier.padding(start = 8.dp)
                             )
                         }
