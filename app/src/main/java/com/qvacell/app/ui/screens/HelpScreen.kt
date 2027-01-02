@@ -101,6 +101,10 @@ fun HelpScreen(
                     title = stringResource(R.string.help_ussd_input_q),
                     text = stringResource(R.string.help_ussd_input_a)
                 )
+                HelpInfoRow(
+                    title = stringResource(R.string.help_ussd_mechanisms_q),
+                    text = stringResource(R.string.help_ussd_mechanisms_a)
+                )
                 HelpLinkRow(
                     label = stringResource(R.string.help_download_codes),
                     icon = Icons.Filled.Download,

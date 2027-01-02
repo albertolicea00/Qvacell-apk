@@ -77,6 +77,32 @@ fun DashboardHelpScreen(
                 )
             }
 
+            DashboardHelpSection(stringResource(R.string.dashboard_help_codes_title)) {
+                DashboardHelpInfoRow(
+                    title = stringResource(R.string.dashboard_help_codes_personal_title),
+                    text = stringResource(R.string.dashboard_help_codes_personal_desc)
+                )
+                DashboardHelpInfoRow(
+                    title = stringResource(R.string.dashboard_help_codes_corp_title),
+                    text = stringResource(R.string.dashboard_help_codes_corp_desc)
+                )
+            }
+
+            DashboardHelpSection(stringResource(R.string.dashboard_help_mechanisms_title)) {
+                DashboardHelpInfoRow(
+                    title = stringResource(R.string.dashboard_help_mech_ussd_title),
+                    text = stringResource(R.string.dashboard_help_mech_ussd_desc)
+                )
+                DashboardHelpInfoRow(
+                    title = stringResource(R.string.dashboard_help_mech_dates_title),
+                    text = stringResource(R.string.dashboard_help_mech_dates_desc)
+                )
+                DashboardHelpInfoRow(
+                    title = stringResource(R.string.dashboard_help_mech_reconcile_title),
+                    text = stringResource(R.string.dashboard_help_mech_reconcile_desc)
+                )
+            }
+
             DashboardHelpSection(stringResource(R.string.dashboard_help_capture_title)) {
                 DashboardHelpInfoRow(
                     title = stringResource(R.string.dashboard_help_ussd_capture_title),
