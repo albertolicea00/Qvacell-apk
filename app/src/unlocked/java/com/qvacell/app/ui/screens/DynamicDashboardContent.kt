@@ -437,6 +437,14 @@ fun DynamicDashboardContent(
                     color = if (dataEstimate == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary
                 )
             }
+            val hasActiveEstimate = smsEstimate != null || callsEstimate != null || dataEstimate != null
+            if (hasActiveEstimate && !line.needsSelection) {
+                Text(
+                    stringResource(R.string.dashboard_experimental_estimates_active),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
         }
     }
