@@ -823,9 +823,16 @@
     <string name="dashboard_permission_denied_body">Android bloqueó este permiso. Actívalo en Ajustes → Permisos y vuelve para encender esta opción.</string>
     <string name="dashboard_permission_open_settings">Abrir Ajustes</string>
     <string name="dashboard_experimental_enable">Activar</string>
-    <string name="dashboard_exp_modal_new_sms">Esta es una opción experimental. Escucha los SMS entrantes de ETECSA y Cubacel para actualizar automáticamente saldos, vencimientos y avisos de expiración de datos en la SIM correspondiente.\n\nPermiso requerido: Recibir SMS.</string>
-    <string name="dashboard_exp_modal_sms_history">Esta es una opción experimental. Escanea los SMS anteriores de ETECSA y Cubacel en tu bandeja de entrada para rellenar saldos y fechas por SIM.\n\nPermiso requerido: Leer SMS.</string>
-    <string name="dashboard_exp_modal_sms_sent">Esta es una opción experimental. Estima los SMS restantes restando 1 por cada SMS enviado a móviles cubanos desde tu última consulta USSD confirmada en esa SIM.\n\nPermiso requerido: Leer SMS.</string>
-    <string name="dashboard_exp_modal_calls">Esta es una opción experimental. Estima los minutos de voz restantes descontando la duración de las llamadas salientes a móviles cubanos desde tu última consulta USSD confirmada.\n\nPermiso requerido: Registro de llamadas.</string>
-    <string name="dashboard_exp_modal_data">Esta es una opción experimental. Estima los MB restantes descontando el tráfico móvil total medido por el sistema tras una consulta USSD confirmada (solo funciona con una única SIM activa para datos e incluye tráfico bonificado).\n\nNo requiere permisos adicionales.</string>
+    <string name="dashboard_exp_modal_badge">Opción experimental</string>
+    <string name="dashboard_exp_modal_warning">Úsala bajo tu propio riesgo. Está probada, pero aún puede comportarse de forma inesperada o mostrar valores inexactos.</string>
+    <string name="dashboard_exp_modal_permission_label">Permiso requerido:</string>
+    <string name="dashboard_exp_modal_perm_receive_sms">Recibir SMS</string>
+    <string name="dashboard_exp_modal_perm_read_sms">Leer SMS</string>
+    <string name="dashboard_exp_modal_perm_call_log">Registro de llamadas</string>
+    <string name="dashboard_exp_modal_perm_none">Ninguno</string>
+    <string name="dashboard_exp_modal_new_sms">Escucha los SMS entrantes de ETECSA y Cubacel para actualizar automáticamente saldos, vencimientos y avisos de expiración de datos en la SIM correspondiente.</string>
+    <string name="dashboard_exp_modal_sms_history">Escanea los SMS anteriores de ETECSA y Cubacel en tu bandeja de entrada para rellenar saldos y fechas por SIM.</string>
+    <string name="dashboard_exp_modal_sms_sent">Estima los SMS restantes restando 1 por cada SMS enviado a móviles cubanos desde tu última consulta USSD confirmada en esa SIM.</string>
+    <string name="dashboard_exp_modal_calls">Estima los minutos de voz restantes descontando la duración de las llamadas salientes a móviles cubanos desde tu última consulta USSD confirmada.</string>
+    <string name="dashboard_exp_modal_data">Estima los MB restantes descontando el tráfico móvil total medido por el sistema tras una consulta USSD confirmada (solo funciona con una única SIM activa para datos e incluye tráfico bonificado).</string>
 </resources>

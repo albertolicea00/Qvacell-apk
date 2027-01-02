@@ -11,23 +11,30 @@ import android.widget.Toast
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Help
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,7 +47,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -171,7 +181,8 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
                                     pendingExperimentalPrompt = ExperimentalTogglePrompt(
                                         titleRes = R.string.dashboard_setting_new_sms,
                                         bodyRes = R.string.dashboard_exp_modal_new_sms,
-                                        permission = Manifest.permission.RECEIVE_SMS
+                                        permission = Manifest.permission.RECEIVE_SMS,
+                                        permissionLabelRes = R.string.dashboard_exp_modal_perm_receive_sms
                                     ) {
                                         scope.launch { settings.setSmsCaptureEnabled(true) }
                                     }
@@ -196,7 +207,8 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
                                     pendingExperimentalPrompt = ExperimentalTogglePrompt(
                                         titleRes = R.string.dashboard_setting_sms_history,
                                         bodyRes = R.string.dashboard_exp_modal_sms_history,
-                                        permission = Manifest.permission.READ_SMS
+                                        permission = Manifest.permission.READ_SMS,
+                                        permissionLabelRes = R.string.dashboard_exp_modal_perm_read_sms
                                     ) {
                                         enableSmsHistory()
                                     }
@@ -219,7 +231,8 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
                                     pendingExperimentalPrompt = ExperimentalTogglePrompt(
                                         titleRes = R.string.usage_sms_experiment,
                                         bodyRes = R.string.dashboard_exp_modal_sms_sent,
-                                        permission = Manifest.permission.READ_SMS
+                                        permission = Manifest.permission.READ_SMS,
+                                        permissionLabelRes = R.string.dashboard_exp_modal_perm_read_sms
                                     ) {
                                         scope.launch { settings.setSmsSentEstimateEnabled(true) }
                                     }
@@ -242,7 +255,8 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
                                     pendingExperimentalPrompt = ExperimentalTogglePrompt(
                                         titleRes = R.string.usage_calls_experiment,
                                         bodyRes = R.string.dashboard_exp_modal_calls,
-                                        permission = Manifest.permission.READ_CALL_LOG
+                                        permission = Manifest.permission.READ_CALL_LOG,
+                                        permissionLabelRes = R.string.dashboard_exp_modal_perm_call_log
                                     ) {
                                         scope.launch { settings.setCallsEstimateEnabled(true) }
                                     }
@@ -265,7 +279,8 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
                                     pendingExperimentalPrompt = ExperimentalTogglePrompt(
                                         titleRes = R.string.usage_data_experiment,
                                         bodyRes = R.string.dashboard_exp_modal_data,
-                                        permission = null
+                                        permission = null,
+                                        permissionLabelRes = R.string.dashboard_exp_modal_perm_none
                                     ) {
                                         scope.launch { settings.setDataEstimateEnabled(true) }
                                     }
@@ -434,7 +449,69 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
         AlertDialog(
             onDismissRequest = { pendingExperimentalPrompt = null },
             title = { Text(stringResource(prompt.titleRes)) },
-            text = { Text(stringResource(prompt.bodyRes)) },
+            text = {
+                val warningYellow = Color(0xFFE69A00)
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = warningYellow.copy(alpha = 0.14f),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, warningYellow.copy(alpha = 0.45f))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Warning,
+                                contentDescription = null,
+                                tint = warningYellow,
+                                modifier = Modifier.padding(top = 1.dp).size(18.dp)
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = stringResource(R.string.dashboard_exp_modal_badge),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = warningYellow
+                                )
+                                Text(
+                                    text = stringResource(R.string.dashboard_exp_modal_warning),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = warningYellow
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        text = stringResource(prompt.bodyRes),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.dashboard_exp_modal_permission_label),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            shape = RoundedCornerShape(6.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        ) {
+                            Text(
+                                text = stringResource(prompt.permissionLabelRes),
+                                style = MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Monospace),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
+                }
+            },
             confirmButton = {
                 TextButton(onClick = {
                     pendingExperimentalPrompt = null
@@ -485,5 +562,6 @@ private data class ExperimentalTogglePrompt(
     val titleRes: Int,
     val bodyRes: Int,
     val permission: String?,
+    val permissionLabelRes: Int,
     val onEnable: () -> Unit
 )
