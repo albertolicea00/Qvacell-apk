@@ -143,6 +143,7 @@ sealed class OptionsDestination {
     data object FriendsPlanManage : OptionsDestination()
     data object TransferPinManage : OptionsDestination()
     data object HomeWidgets : OptionsDestination()
+    data object DashboardMonitor : OptionsDestination()
     data object VoiceShortcuts : OptionsDestination()
     data object DashboardSettings : OptionsDestination()
     data object RadioNetworkHelp : OptionsDestination()
@@ -529,6 +530,13 @@ fun OptionsScreen(onNavigate: (OptionsDestination) -> Unit) {
                         supporting = stringResource(R.string.options_about_widgets_desc),
                         icon = Icons.Filled.Widgets,
                         onClick = { onNavigate(OptionsDestination.HomeWidgets) }
+                    )
+                    OptionsDivider()
+                    OptionsRow(
+                        headline = stringResource(R.string.options_shortcuts_monitor_title),
+                        supporting = stringResource(R.string.options_shortcuts_monitor_desc),
+                        icon = Icons.Filled.Notifications,
+                        onClick = { onNavigate(OptionsDestination.DashboardMonitor) }
                     )
                     OptionsDivider()
                     OptionsRow(

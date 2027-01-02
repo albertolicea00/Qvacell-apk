@@ -38,5 +38,10 @@ class QvacellApplication : Application() {
         manager.createNotificationChannel(
             NotificationChannel("auto_events", getString(R.string.notif_channel_auto_events), NotificationManager.IMPORTANCE_HIGH)
         )
+        manager.createNotificationChannel(
+            NotificationChannel("dashboard_live", getString(R.string.notif_channel_dashboard_live), NotificationManager.IMPORTANCE_LOW).apply {
+                setShowBadge(false)
+            }
+        )
     }
 }

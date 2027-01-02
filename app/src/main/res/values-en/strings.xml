@@ -891,6 +891,7 @@
 
     <!-- Automatic Event Notifications -->
     <string name="notif_channel_auto_events">Expiry alerts</string>
+    <string name="notif_channel_dashboard_live">Live dashboard</string>
     <string name="auto_events_section">Automatic event notifications</string>
     <string name="auto_events_title">Alert dashboard expiries</string>
     <string name="auto_events_desc">Notifies you before your plans, bonuses, or line expire, or when your monthly recharge limit resets.</string>
@@ -902,4 +903,30 @@
     <string name="auto_events_event_today">Today</string>
     <string name="auto_events_event_tomorrow">Tomorrow</string>
     <string name="auto_events_event_in_days">In %1$d days</string>
+
+    <!-- Persistent Notification & Floating Bubble -->
+    <string name="options_shortcuts_monitor_title">Persistent notification &amp; floating bubble</string>
+    <string name="options_shortcuts_monitor_desc">Keep selected dashboard metrics and network speed always visible</string>
+    <string name="monitor_screen_title">Live monitor</string>
+    <string name="monitor_preview_title">Preview</string>
+    <string name="monitor_preview_empty">Select at least one metric to display</string>
+    <string name="monitor_persistent_section">Persistent notification</string>
+    <string name="monitor_persistent_title">Show ongoing notification</string>
+    <string name="monitor_persistent_desc">Keeps selected metrics pinned in your notification shade</string>
+    <string name="monitor_bubble_section">Floating bubble</string>
+    <string name="monitor_bubble_title">Show floating bubble</string>
+    <string name="monitor_bubble_desc">Draggable overlay above other apps with your live metrics</string>
+    <string name="monitor_bubble_permission_needed">Permission to draw over other apps is required.</string>
+    <string name="monitor_bubble_open_settings">Open settings</string>
+    <string name="monitor_metrics_title">Metrics to display</string>
+    <string name="monitor_metric_balance">Balance</string>
+    <string name="monitor_metric_data">Data</string>
+    <string name="monitor_metric_voice">Voice</string>
+    <string name="monitor_metric_sms">SMS</string>
+    <string name="monitor_metric_bonus">Bonus</string>
+    <string name="monitor_metric_recharge_limit">Recharge limit</string>
+    <string name="monitor_metric_network_speed">Network &amp; speed</string>
+    <string name="monitor_notif_title">Qvacell live</string>
+    <string name="monitor_notif_empty">No dashboard data captured yet</string>
+    <string name="monitor_notif_stop">Stop</string>
 </resources>

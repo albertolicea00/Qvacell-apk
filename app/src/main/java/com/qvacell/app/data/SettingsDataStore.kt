@@ -67,6 +67,10 @@ class SettingsDataStore(private val context: Context) {
     private val autoEventNotifyDaysBeforeKey = intPreferencesKey("auto_event_notify_days_before")
     private val autoEventNotifyHourKey = intPreferencesKey("auto_event_notify_hour")
     private val autoEventNotifyMinuteKey = intPreferencesKey("auto_event_notify_minute")
+    private val persistentNotifEnabledKey = booleanPreferencesKey("persistent_notif_enabled")
+    private val persistentNotifMetricsKey = stringSetPreferencesKey("persistent_notif_metrics")
+    private val floatingBubbleEnabledKey = booleanPreferencesKey("floating_bubble_enabled")
+    private val floatingBubbleMetricsKey = stringSetPreferencesKey("floating_bubble_metrics")
 
     /** Ask automatically once, even when multiple SIM cards are displayed. */
     suspend fun claimNumberPermissionPrompt(): Boolean {
@@ -166,6 +170,19 @@ class SettingsDataStore(private val context: Context) {
     }
     val autoEventNotifyMinute: Flow<Int> = context.dataStore.data.map {
         it[autoEventNotifyMinuteKey] ?: 0
+    }
+
+    val persistentNotifEnabled: Flow<Boolean> = context.dataStore.data.map {
+        it[persistentNotifEnabledKey] ?: false
+    }
+    val persistentNotifMetrics: Flow<Set<String>> = context.dataStore.data.map {
+        it[persistentNotifMetricsKey] ?: DEFAULT_LIVE_METRICS
+    }
+    val floatingBubbleEnabled: Flow<Boolean> = context.dataStore.data.map {
+        it[floatingBubbleEnabledKey] ?: false
+    }
+    val floatingBubbleMetrics: Flow<Set<String>> = context.dataStore.data.map {
+        it[floatingBubbleMetricsKey] ?: DEFAULT_LIVE_METRICS
     }
 
     suspend fun setThemeMode(mode: ThemeMode) {
@@ -292,7 +309,24 @@ class SettingsDataStore(private val context: Context) {
         }
     }
 
+    suspend fun setPersistentNotifEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[persistentNotifEnabledKey] = enabled }
+    }
+
+    suspend fun setPersistentNotifMetrics(metrics: Set<String>) {
+        context.dataStore.edit { it[persistentNotifMetricsKey] = metrics }
+    }
+
+    suspend fun setFloatingBubbleEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[floatingBubbleEnabledKey] = enabled }
+    }
+
+    suspend fun setFloatingBubbleMetrics(metrics: Set<String>) {
+        context.dataStore.edit { it[floatingBubbleMetricsKey] = metrics }
+    }
+
     companion object {
         const val DEFAULT_ACCENT_COLOR = "#0099CC"
+        val DEFAULT_LIVE_METRICS: Set<String> = setOf("balance", "data", "network_speed")
     }
 }
