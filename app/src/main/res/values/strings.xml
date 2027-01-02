@@ -638,7 +638,7 @@
     <string name="dashboard_setting_capture">Captura de datos (experimental)</string>
     <string name="dashboard_setting_data_management">Datos guardados</string>
     <string name="dashboard_setting_new_sms">Detectar nuevos SMS</string>
-    <string name="dashboard_setting_new_sms_desc">Experimental. Lee saldos y fechas de ETECSA y Cubacel.</string>
+    <string name="dashboard_setting_new_sms_desc">Lee saldos y fechas de ETECSA y Cubacel.</string>
     <string name="dashboard_setting_sms_history">Leer historial de SMS</string>
     <string name="dashboard_setting_importing">Importando historial...</string>
     <string name="dashboard_setting_sms_history_desc">Importa saldos y fechas de ETECSA y Cubacel al activar esta opción.</string>
@@ -804,14 +804,17 @@
     <string name="sim_cubacel_unknown">No se pudo identificar el operador de la SIM seleccionada. Los códigos USSD de Qvacell están diseñados para Cubacel.</string>
     <string name="phone_permission_settings">Abrir Permisos → Teléfono</string>
     <string name="sim_cubacel_permission">Permite el acceso al estado del teléfono para verificar si la SIM seleccionada es de Cubacel.</string>
-    <string name="usage_sms_experiment">SMS enviados · Experimental</string>
+    <string name="usage_sms_experiment">SMS enviados</string>
     <string name="usage_sms_description">Resta un SMS por mensaje enviado a móviles cubanos desde la última consulta.</string>
     <string name="usage_sms_estimate">Estimación · SMS enviados</string>
-    <string name="usage_calls_experiment">Llamadas salientes · Experimental</string>
+    <string name="usage_calls_experiment">Llamadas salientes</string>
     <string name="usage_calls_description">Resta la duración de llamadas a móviles cubanos desde la última consulta.</string>
     <string name="usage_calls_estimate">Estimación · Llamadas salientes</string>
-    <string name="usage_data_experiment">Datos móviles · Experimental</string>
+    <string name="usage_data_experiment">Datos móviles</string>
     <string name="usage_data_description">Resta todo el tráfico móvil desde la primera medición con una sola SIM. Incluye tráfico bonificado.</string>
     <string name="usage_data_estimate">Estimación · Datos móviles</string>
     <string name="usage_missing">Sin estimación. Comprueba la consulta, la SIM y los permisos.</string>
+    <string name="dashboard_permission_denied_title">Permiso necesario</string>
+    <string name="dashboard_permission_denied_body">Android bloqueó este permiso. Actívalo en Ajustes → Permisos y vuelve para encender esta opción.</string>
+    <string name="dashboard_permission_open_settings">Abrir Ajustes</string>
 </resources>

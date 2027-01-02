@@ -638,7 +638,7 @@
     <string name="dashboard_setting_capture">Data capture (experimental)</string>
     <string name="dashboard_setting_data_management">Saved data</string>
     <string name="dashboard_setting_new_sms">Detect new SMS</string>
-    <string name="dashboard_setting_new_sms_desc">Experimental. Reads balances and dates from ETECSA and Cubacel.</string>
+    <string name="dashboard_setting_new_sms_desc">Reads balances and dates from ETECSA and Cubacel.</string>
     <string name="dashboard_setting_sms_history">Read SMS history</string>
     <string name="dashboard_setting_importing">Importing history...</string>
     <string name="dashboard_setting_sms_history_desc">Imports ETECSA and Cubacel balances and dates when enabled.</string>
@@ -804,14 +804,17 @@
     <string name="sim_cubacel_unknown">Could not identify the selected SIM operator. Qvacell USSD codes are designed for Cubacel.</string>
     <string name="phone_permission_settings">Open Permissions → Phone</string>
     <string name="sim_cubacel_permission">Allow phone state access to verify whether the selected SIM is from Cubacel.</string>
-    <string name="usage_sms_experiment">Sent SMS · Experimental</string>
+    <string name="usage_sms_experiment">Sent SMS</string>
     <string name="usage_sms_description">Subtracts one per sent message to Cuban mobiles since the last query.</string>
     <string name="usage_sms_estimate">Estimate · Sent SMS</string>
-    <string name="usage_calls_experiment">Outgoing calls · Experimental</string>
+    <string name="usage_calls_experiment">Outgoing calls</string>
     <string name="usage_calls_description">Subtracts call duration to Cuban mobiles since the last query.</string>
     <string name="usage_calls_estimate">Estimate · Outgoing calls</string>
-    <string name="usage_data_experiment">Mobile data · Experimental</string>
+    <string name="usage_data_experiment">Mobile data</string>
     <string name="usage_data_description">Subtracts all mobile traffic since the first measurement with one SIM. Includes bonus traffic.</string>
     <string name="usage_data_estimate">Estimate · Mobile data</string>
     <string name="usage_missing">No estimate. Check the reading, SIM and permissions.</string>
+    <string name="dashboard_permission_denied_title">Permission required</string>
+    <string name="dashboard_permission_denied_body">Android blocked this permission. Enable it in Settings → Permissions and come back to turn on this option.</string>
+    <string name="dashboard_permission_open_settings">Open Settings</string>
 </resources>

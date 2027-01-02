@@ -3,8 +3,12 @@ package com.qvacell.app.ui.screens
 import androidx.compose.ui.res.stringResource
 import com.qvacell.app.R
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -67,6 +71,10 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
     var historyImporting by remember { mutableStateOf(false) }
     var showClearDashboardDataDialog by remember { mutableStateOf(false) }
     var showFinalClearDashboardDataDialog by remember { mutableStateOf(false) }
+    var showPermissionSettingsDialog by remember { mutableStateOf(false) }
+    var pendingPermission by remember { mutableStateOf<String?>(null) }
+    var pendingOnGranted by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val activity = LocalActivity.current
 
     val cardTapModeLabel = when (cardTapMode) {
         "long_confirm" -> stringResource(R.string.dashboard_setting_long_confirm)
@@ -75,14 +83,6 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
         "double_tap" -> stringResource(R.string.dashboard_setting_double_tap)
         "triple_tap" -> stringResource(R.string.dashboard_setting_triple_tap)
         else -> stringResource(R.string.dashboard_setting_tap_confirm)
-    }
-
-    val newSmsPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { _ ->
-        val smsGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECEIVE_SMS) ==
-            PackageManager.PERMISSION_GRANTED
-        scope.launch { settings.setSmsCaptureEnabled(smsGranted) }
     }
 
     fun enableSmsHistory() {
@@ -101,22 +101,28 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
         }
     }
 
-    val smsHistoryPermissionLauncher = rememberLauncherForActivityResult(
+    val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted) enableSmsHistory()
+        val perm = pendingPermission
+        val onGranted = pendingOnGranted
+        pendingPermission = null
+        pendingOnGranted = null
+        if (granted) {
+            onGranted?.invoke()
+        } else if (perm != null && activity?.shouldShowRequestPermissionRationale(perm) == false) {
+            showPermissionSettingsDialog = true
+        }
     }
 
-    val callsPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        scope.launch { settings.setCallsEstimateEnabled(granted) }
-    }
-
-    val smsSentPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        scope.launch { settings.setSmsSentEstimateEnabled(granted) }
+    fun requestPermissionAndEnable(permission: String, onGranted: () -> Unit) {
+        if (ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED) {
+            onGranted()
+        } else {
+            pendingPermission = permission
+            pendingOnGranted = onGranted
+            permissionLauncher.launch(permission)
+        }
     }
     Scaffold(
         topBar = {
@@ -161,11 +167,9 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
                             checked = smsCaptureEnabled,
                             onCheckedChange = { checked ->
                                 if (checked) {
-                                    newSmsPermissionLauncher.launch(
-                                        arrayOf(
-                                            Manifest.permission.RECEIVE_SMS
-                                        )
-                                    )
+                                    requestPermissionAndEnable(Manifest.permission.RECEIVE_SMS) {
+                                        scope.launch { settings.setSmsCaptureEnabled(true) }
+                                    }
                                 } else {
                                     scope.launch { settings.setSmsCaptureEnabled(false) }
                                 }
@@ -184,10 +188,9 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
                             enabled = !historyImporting,
                             onCheckedChange = { checked ->
                                 if (checked) {
-                                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS) ==
-                                        PackageManager.PERMISSION_GRANTED
-                                    ) enableSmsHistory()
-                                    else smsHistoryPermissionLauncher.launch(Manifest.permission.READ_SMS)
+                                    requestPermissionAndEnable(Manifest.permission.READ_SMS) {
+                                        enableSmsHistory()
+                                    }
                                 } else {
                                     scope.launch { settings.setSmsHistoryEnabled(false) }
                                 }
@@ -203,8 +206,13 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
                         Switch(
                             checked = smsSentEstimateEnabled,
                             onCheckedChange = { enabled ->
-                                if (enabled) smsSentPermissionLauncher.launch(Manifest.permission.READ_SMS)
-                                else scope.launch { settings.setSmsSentEstimateEnabled(false) }
+                                if (enabled) {
+                                    requestPermissionAndEnable(Manifest.permission.READ_SMS) {
+                                        scope.launch { settings.setSmsSentEstimateEnabled(true) }
+                                    }
+                                } else {
+                                    scope.launch { settings.setSmsSentEstimateEnabled(false) }
+                                }
                             }
                         )
                     }
@@ -217,8 +225,13 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
                         Switch(
                             checked = callsEstimateEnabled,
                             onCheckedChange = { enabled ->
-                                if (enabled) callsPermissionLauncher.launch(Manifest.permission.READ_CALL_LOG)
-                                else scope.launch { settings.setCallsEstimateEnabled(false) }
+                                if (enabled) {
+                                    requestPermissionAndEnable(Manifest.permission.READ_CALL_LOG) {
+                                        scope.launch { settings.setCallsEstimateEnabled(true) }
+                                    }
+                                } else {
+                                    scope.launch { settings.setCallsEstimateEnabled(false) }
+                                }
                             }
                         )
                     }
@@ -384,6 +397,29 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
             },
             dismissButton = {
                 TextButton(onClick = { showFinalClearDashboardDataDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+
+    if (showPermissionSettingsDialog) {
+        AlertDialog(
+            onDismissRequest = { showPermissionSettingsDialog = false },
+            title = { Text(stringResource(R.string.dashboard_permission_denied_title)) },
+            text = { Text(stringResource(R.string.dashboard_permission_denied_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showPermissionSettingsDialog = false
+                    context.startActivity(
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                    )
+                }) {
+                    Text(stringResource(R.string.dashboard_permission_open_settings))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPermissionSettingsDialog = false }) {
                     Text(stringResource(R.string.action_cancel))
                 }
             }
