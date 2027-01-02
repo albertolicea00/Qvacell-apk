@@ -18,8 +18,8 @@ import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.SettingsCell
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.Card
@@ -46,7 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.qvacell.app.R
 import com.qvacell.app.ui.components.BackNavigationIcon
 
-private const val NAUTA_PORTAL_URL = "http://www.portal.nauta.cu"
+private const val NAUTA_PORTAL_URL = "https://www.nauta.cu"
 private const val NAUTA_WEBMAIL_URL = "https://webmail.nauta.cu"
 
 @Composable
@@ -72,6 +72,12 @@ fun EtecsaGuideScreen(onBack: () -> Unit) {
             Text(
                 text = stringResource(R.string.etecsa_guide_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 2.dp)
+            )
+            Text(
+                text = stringResource(R.string.etecsa_guide_last_updated),
+                style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 4.dp)
             )
@@ -124,10 +130,10 @@ fun EtecsaGuideScreen(onBack: () -> Unit) {
             )
 
             GuideSectionCard(
-                title = stringResource(R.string.etecsa_guide_diff_title),
-                subtitle = stringResource(R.string.etecsa_guide_diff_sub),
-                icon = Icons.Filled.LocationOn,
-                body = stringResource(R.string.etecsa_guide_diff_body)
+                title = stringResource(R.string.etecsa_guide_friends_title),
+                subtitle = stringResource(R.string.etecsa_guide_friends_sub),
+                icon = Icons.Filled.People,
+                body = stringResource(R.string.etecsa_guide_friends_body)
             )
         }
     }

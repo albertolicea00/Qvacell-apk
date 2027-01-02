@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.Warning
@@ -198,7 +199,8 @@ fun QvacellNavHost(startTabRoute: String = BottomTab.Home.route) {
     val settings = remember { SettingsDataStore(context) }
     val scope = rememberCoroutineScope()
     var foregroundOpenCount by remember { mutableIntStateOf(0) }
-    var automaticUpdateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
+    var pendingUpdateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
+    var showAutomaticUpdateDialog by remember { mutableStateOf(false) }
     var automaticUpdateMode by remember { mutableStateOf("unlocked") }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { foregroundOpenCount++ }
     LaunchedEffect(foregroundOpenCount, currentRoute != null && currentRoute != Routes.ONBOARDING) {
@@ -215,7 +217,8 @@ fun QvacellNavHost(startTabRoute: String = BottomTab.Home.route) {
         when (val result = UpdateChecker.checkIfDue(settings, mode)) {
             is UpdateCheckResult.Available -> {
                 automaticUpdateMode = mode
-                automaticUpdateInfo = result.info
+                pendingUpdateInfo = result.info
+                showAutomaticUpdateDialog = true
             }
             else -> Unit // Automatic failures are silent; the next app opening retries.
         }
@@ -383,6 +386,31 @@ fun QvacellNavHost(startTabRoute: String = BottomTab.Home.route) {
                                     }
                                 )
                             }
+                        }
+                    }
+                    pendingUpdateInfo?.let { info ->
+                        val bannerColor = MaterialTheme.colorScheme.primary
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f))
+                                .clickable(role = Role.Button) { showAutomaticUpdateDialog = true }
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Filled.SystemUpdate,
+                                contentDescription = null,
+                                tint = bannerColor,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.update_banner_available, info.versionName),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(start = 8.dp)
+                            )
                         }
                     }
                     HorizontalDivider(
@@ -680,11 +708,13 @@ fun QvacellNavHost(startTabRoute: String = BottomTab.Home.route) {
             }
         )
     }
-    automaticUpdateInfo?.let { info ->
-        UpdateAvailableDialog(
-            info = info,
-            targetMode = automaticUpdateMode,
-            onDismiss = { automaticUpdateInfo = null }
-        )
+    if (showAutomaticUpdateDialog) {
+        pendingUpdateInfo?.let { info ->
+            UpdateAvailableDialog(
+                info = info,
+                targetMode = automaticUpdateMode,
+                onDismiss = { showAutomaticUpdateDialog = false }
+            )
+        }
     }
 }
