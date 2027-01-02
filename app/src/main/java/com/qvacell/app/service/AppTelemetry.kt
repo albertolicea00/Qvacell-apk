@@ -14,7 +14,7 @@ import com.qvacell.app.BuildConfig
 object AppTelemetry {
     fun initialize(context: Context) {
         if (FirebaseApp.getApps(context).isEmpty()) return
-        val distribution = if (BuildConfig.DASHBOARD_CAPTURE_ENABLED) "unlocked" else "store"
+        val distribution = BuildConfig.FLAVOR
         FirebaseAnalytics.getInstance(context).setUserProperty("distribution", distribution)
         // FirebaseCrashlytics.getInstance().setCustomKey("distribution", distribution)
     }

@@ -34,29 +34,48 @@ android {
 
     // "unlocked" (GitHub/sideload) gets the dashboard data-capture pipeline — silent USSD capture,
     // SMS reading, call-log estimation — and the sensitive permissions/receivers it needs.
+    // "apklist" (Apklis) mirrors "unlocked" with its own signing key.
     // "store" (Google Play) ships without any of that, so the store build never has to clear
     // Play's restricted-permissions review for RECEIVE_SMS/READ_SMS/READ_CALL_LOG.
     //
-    // Parity-based versionCode scheme:
-    //   store (Google Play): even (baseVersionCode * 2) -> e.g. 5 * 2 = 10
-    //   unlocked (GitHub sideload): odd (baseVersionCode * 2 + 1) -> e.g. 5 * 2 + 1 = 11
+    // versionCode scheme (store < apklist < unlocked):
+    //   store (Google Play): baseVersionCode * 3
+    //   apklist (Apklis): baseVersionCode * 3 + 1
+    //   unlocked (GitHub sideload): baseVersionCode * 3 + 2
     // Guarantees:
-    //   1. Neither flavor ever collides across releases.
-    //   2. unlocked is always strictly greater than store for the same release, allowing
-    //      seamless update/sideload over the store build without uninstalling or data loss.
+    //   1. No flavor ever collides across past, present, or future releases.
+    //   2. apklist > store and unlocked > apklist, so higher-priority builds install directly
+    //      over lower ones without uninstalling or losing data.
     flavorDimensions += "distribution"
     productFlavors {
         create("unlocked") {
             dimension = "distribution"
-            versionCode = baseVersionCode * 2 + 1
+            versionCode = baseVersionCode * 3 + 2
+            versionName = appVersionName
+            buildConfigField("boolean", "DASHBOARD_CAPTURE_ENABLED", "true")
+        }
+        create("apklist") {
+            dimension = "distribution"
+            versionCode = baseVersionCode * 3 + 1
             versionName = appVersionName
             buildConfigField("boolean", "DASHBOARD_CAPTURE_ENABLED", "true")
         }
         create("store") {
             dimension = "distribution"
-            versionCode = baseVersionCode * 2
+            versionCode = baseVersionCode * 3
             versionName = appVersionName
             buildConfigField("boolean", "DASHBOARD_CAPTURE_ENABLED", "false")
+        }
+    }
+
+    // Reuse unlocked's capture pipeline source set, manifest, and unit tests for apklist.
+    sourceSets {
+        getByName("apklist") {
+            java.srcDirs("src/unlocked/java")
+            manifest.srcFile("src/unlocked/AndroidManifest.xml")
+        }
+        getByName("testApklist") {
+            java.srcDirs("src/testUnlocked/java")
         }
     }
 
@@ -66,12 +85,26 @@ android {
         releasePropsFile.inputStream().use { releaseProps.load(it) }
     }
 
+    val apklistPropsFile = rootProject.file("keys/apklist.properties")
+    val apklistProps = Properties()
+    if (apklistPropsFile.exists()) {
+        apklistPropsFile.inputStream().use { apklistProps.load(it) }
+    }
+
     signingConfigs {
         create("release") {
             storeFile = rootProject.file("keys/release.jks")
             storePassword = releaseProps.getProperty("storePassword")
             keyAlias = releaseProps.getProperty("keyAlias", "albertolicea00")
             keyPassword = releaseProps.getProperty("keyPassword")
+            enableV1Signing = true
+            enableV2Signing = true
+        }
+        create("apklist") {
+            storeFile = rootProject.file(apklistProps.getProperty("storeFile", "keys/apklist.jks"))
+            storePassword = apklistProps.getProperty("storePassword")
+            keyAlias = apklistProps.getProperty("keyAlias", "key0")
+            keyPassword = apklistProps.getProperty("keyPassword")
             enableV1Signing = true
             enableV2Signing = true
         }
@@ -84,6 +117,16 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (releasePropsFile.exists()) {
                 signingConfig = signingConfigs.getByName("release")
+            }
+        }
+    }
+
+    if (apklistPropsFile.exists()) {
+        androidComponents {
+            onVariants(
+                selector().withFlavor("distribution" to "apklist").withBuildType("release")
+            ) { variant ->
+                variant.signingConfig.setConfig(signingConfigs.getByName("apklist"))
             }
         }
     }

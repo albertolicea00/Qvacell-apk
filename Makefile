@@ -17,18 +17,19 @@
 #      git tag -a "v$(VERSION_NAME)" -m "Release v$(VERSION_NAME)"
 #      git push origin "v$(VERSION_NAME)"
 #
-# 4. Build release APKs (with keys/release.properties):
-#      ./gradlew :app:assembleUnlockedRelease :app:assembleStoreRelease
+# 4. Build release APKs (with keys/release.properties and keys/apklist.properties):
+#      ./gradlew :app:assembleUnlockedRelease :app:assembleApklistRelease :app:assembleStoreRelease
 #
 #    Generated files are copied to:
 #      app/build/outputs/apk/release/qvacell-v<VERSION>-release-unlocked.apk
+#      app/build/outputs/apk/release/qvacell-v<VERSION>-release-apklist.apk
 #      app/build/outputs/apk/release/qvacell-v<VERSION>-release-store.apk
 #
 # 5. Publish Release on GitHub:
 #    - Web UI:
 #        Go to https://github.com/albertolicea00/Qvacell-apk/releases/new
 #        Select the tag "v<VERSION>", add title and release notes,
-#        drag & drop the 2 APKs from app/build/outputs/apk/release/ into the
+#        drag & drop the APKs from app/build/outputs/apk/release/ into the
 #        assets box, then click "Publish release".
 #
 #    - CLI (alternative):
@@ -53,7 +54,7 @@ help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
 
 version: ## Show current version
-	@echo "v$(VERSION_NAME) (base code $(VERSION_CODE) -> store: $$(($(VERSION_CODE)*2)), unlocked: $$(($(VERSION_CODE)*2+1)))"
+	@echo "v$(VERSION_NAME) (base code $(VERSION_CODE) -> store: $$(($(VERSION_CODE)*3)), apklist: $$(($(VERSION_CODE)*3+1)), unlocked: $$(($(VERSION_CODE)*3+2)))"
 
 bump-patch: ## Bump patch version (1.0.0 → 1.0.1)
 	$(eval NEW_VERSION := $(MAJOR).$(MINOR).$(shell echo $$(($(PATCH)+1))))
