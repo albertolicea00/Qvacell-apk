@@ -82,9 +82,28 @@ fun DashboardHelpScreen(
                     title = stringResource(R.string.dashboard_help_ussd_capture_title),
                     text = stringResource(R.string.dashboard_help_ussd_capture_desc)
                 )
+            }
+
+            DashboardHelpSection(stringResource(R.string.dashboard_setting_capture)) {
                 DashboardHelpInfoRow(
-                    title = stringResource(R.string.dashboard_help_sms_capture_title),
-                    text = stringResource(R.string.dashboard_help_sms_capture_desc)
+                    title = stringResource(R.string.dashboard_setting_new_sms),
+                    text = stringResource(R.string.dashboard_help_exp_new_sms_desc)
+                )
+                DashboardHelpInfoRow(
+                    title = stringResource(R.string.dashboard_setting_sms_history),
+                    text = stringResource(R.string.dashboard_help_exp_sms_history_desc)
+                )
+                DashboardHelpInfoRow(
+                    title = stringResource(R.string.usage_sms_experiment),
+                    text = stringResource(R.string.dashboard_help_exp_sms_sent_desc)
+                )
+                DashboardHelpInfoRow(
+                    title = stringResource(R.string.usage_calls_experiment),
+                    text = stringResource(R.string.dashboard_help_exp_calls_desc)
+                )
+                DashboardHelpInfoRow(
+                    title = stringResource(R.string.usage_data_experiment),
+                    text = stringResource(R.string.dashboard_help_exp_data_desc)
                 )
             }
 

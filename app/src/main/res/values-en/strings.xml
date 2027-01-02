@@ -592,6 +592,11 @@
     <string name="dashboard_help_capture_title">Capture and permissions</string>
     <string name="dashboard_help_ussd_capture_title">Inquiries from Quick Dial</string>
     <string name="dashboard_help_ussd_capture_desc">Tap an inquiry to dial its USSD code and see the carrier’s reply. Phone call permission is required.</string>
+    <string name="dashboard_help_exp_new_sms_desc">Listens for incoming ETECSA and Cubacel SMS to automatically update balances, expiry dates, and data expiration notices on the matching SIM. Requires permission to receive SMS. Starts disabled.</string>
+    <string name="dashboard_help_exp_sms_history_desc">Scans earlier ETECSA and Cubacel messages in your inbox when enabled to fill in balances and dates per SIM. Clearing dashboard data turns this option off so you can re-import anytime. Requires permission to read SMS.</string>
+    <string name="dashboard_help_exp_sms_sent_desc">Estimates remaining SMS by subtracting 1 for each SMS sent to Cuban mobile numbers since your last confirmed USSD inquiry on that SIM. Always recalculates from the confirmed reading so usage is never deducted twice. Requires permission to read SMS.</string>
+    <string name="dashboard_help_exp_calls_desc">Estimates remaining voice minutes by subtracting outgoing call duration to Cuban mobile numbers since your last confirmed USSD inquiry. On dual-SIM devices, Android 11 or higher is required to separate calls per line. Requires call log permission.</string>
+    <string name="dashboard_help_exp_data_desc">Estimates remaining MB by subtracting total mobile traffic measured by the system since the first reading after a confirmed USSD inquiry. Only works with a single active SIM set for mobile data, includes bonus traffic, and resets if the phone reboots. Requires no extra permissions.</string>
     <string name="dashboard_help_sms_capture_title">SMS and estimated usage</string>
     <string name="dashboard_help_sms_capture_desc">“Detect new SMS” processes ETECSA messages received after enabling it. “Read SMS history” imports earlier messages once and needs SMS access. If you also allow call log access, Qvacell can estimate calls, minutes, and sent SMS; these figures are approximate. Both capture options start disabled.</string>
     <string name="dashboard_help_storage_title">Saved data</string>
