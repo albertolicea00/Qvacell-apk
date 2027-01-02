@@ -807,5 +807,8 @@
     <string name="usage_sms_experiment">SMS enviados · Experimental</string>
     <string name="usage_sms_description">Resta un SMS por mensaje enviado a móviles cubanos desde la última consulta.</string>
     <string name="usage_sms_estimate">Estimación · SMS enviados</string>
+    <string name="usage_calls_experiment">Llamadas salientes · Experimental</string>
+    <string name="usage_calls_description">Resta la duración de llamadas a móviles cubanos desde la última consulta.</string>
+    <string name="usage_calls_estimate">Estimación · Llamadas salientes</string>
     <string name="usage_missing">Sin estimación. Comprueba la consulta, la SIM y los permisos.</string>
 </resources>

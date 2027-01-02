@@ -34,6 +34,13 @@ class SettingsDataStore(private val context: Context) {
         context.dataStore.edit { it[smsSentEstimateKey] = enabled }
     }
 
+    private val callsEstimateKey = booleanPreferencesKey("estimate_calls")
+    val callsEstimateEnabled = context.dataStore.data.map { it[callsEstimateKey] ?: false }
+
+    suspend fun setCallsEstimateEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[callsEstimateKey] = enabled }
+    }
+
     private val smsCaptureEnabledKey = booleanPreferencesKey("sms_capture_enabled")
     private val smsHistoryEnabledKey = booleanPreferencesKey("sms_history_enabled_v2")
     private val hasCompletedOnboardingKey = booleanPreferencesKey("has_completed_onboarding")

@@ -156,7 +156,25 @@ fun DynamicDashboardContent(
         }
         result
     }
-    val values = if (smsEstimate == null) confirmed else confirmed + (smsEstimate.fieldType to smsEstimate)
+    val callsEstimateEnabled by settings.callsEstimateEnabled.collectAsStateWithLifecycle(initialValue = false)
+    val callsAnchor = confirmed[FieldTypes.VOICE_MINUTES_REMAINING]
+    val callsEstimate = key(callsAnchor, callsEstimateEnabled, line.subscriptionId) {
+        var result by remember { mutableStateOf<DashboardValueSnapshot?>(null) }
+        LaunchedEffect(now) {
+            val sub = line.subscriptionId
+            if (callsEstimateEnabled && callsAnchor != null && sub != null) {
+                result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    com.qvacell.app.service.UsageProjection.readCalls(context, sub, callsAnchor)
+                }
+            }
+        }
+        result
+    }
+    val values = buildMap {
+        putAll(confirmed)
+        smsEstimate?.let { put(it.fieldType, it) }
+        callsEstimate?.let { put(it.fieldType, it) }
+    }
 
     fun requestQuery(codeId: String) {
         if (isRefreshing || currentCodeId != null) return
@@ -229,6 +247,13 @@ fun DynamicDashboardContent(
             if (smsSentEstimateEnabled && !line.needsSelection) {
                 Text(
                     stringResource(if (smsEstimate == null) R.string.usage_missing else R.string.usage_sms_estimate),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            if (callsEstimateEnabled && !line.needsSelection) {
+                Text(
+                    stringResource(if (callsEstimate == null) R.string.usage_missing else R.string.usage_calls_estimate),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary
                 )

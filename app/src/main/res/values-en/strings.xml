@@ -807,5 +807,8 @@
     <string name="usage_sms_experiment">Sent SMS · Experimental</string>
     <string name="usage_sms_description">Subtracts one per sent message to Cuban mobiles since the last query.</string>
     <string name="usage_sms_estimate">Estimate · Sent SMS</string>
+    <string name="usage_calls_experiment">Outgoing calls · Experimental</string>
+    <string name="usage_calls_description">Subtracts call duration to Cuban mobiles since the last query.</string>
+    <string name="usage_calls_estimate">Estimate · Outgoing calls</string>
     <string name="usage_missing">No estimate. Check the reading, SIM and permissions.</string>
 </resources>

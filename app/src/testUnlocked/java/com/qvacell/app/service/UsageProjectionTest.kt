@@ -40,4 +40,38 @@ class UsageProjectionTest {
         assertNull(UsageProjection.subtractSms(anchor, -1))
         assertNull(UsageProjection.subtractSms(anchor.copy(numericValue = null), 1))
     }
+
+    @Test fun callsProjectsFromConfirmedQuotaOnly() {
+        val base = DashboardValueSnapshot(fieldType = "quota", numericValue = 10.0,
+            capturedAt = 100, sourceSignalId = "sim:1:ussd:test", sourceKind = SourceKind.USSD_REAL)
+        val result = UsageProjection.subtractCalls(base, 61)!!
+        assertEquals(8.983333333333333, result.numericValue!!, 0.00001)
+        assertEquals("00:08:59", result.textValue)
+        assertEquals(0.0, UsageProjection.subtractCalls(base, 999999999)!!.numericValue!!, 0.0)
+        assertNull(UsageProjection.subtractCalls(result, 1))
+        assertEquals(10.0, base.numericValue!!, 0.0)
+    }
+
+    @Test fun callsRepeatedRefreshProjectsOnceFromParsedUssd() {
+        val reply = "Saldo: 227.05 CUP. Datos: 57.50 MB. Voz: 00:45:00. SMS: 57 Linea activa hasta 17-08-27 vence 17-02-28."
+        val parsed = MainBalanceParser().parse(reply) as ParseResult.Success
+        val reading = parsed.value.single { it.fieldType == FieldTypes.VOICE_MINUTES_REMAINING }
+        val anchor = DashboardValueSnapshot(
+            fieldType = reading.fieldType, numericValue = reading.numericValue, textValue = reading.textValue,
+            unit = reading.unit, capturedAt = 123L, sourceSignalId = "sim:2:ussd:main-balance",
+            sourceKind = SourceKind.USSD_REAL
+        )
+        repeat(2) {
+            val projected = UsageProjection.subtractCalls(anchor, 59)!!
+            assertEquals(44.016666666666666, projected.numericValue!!, 0.000001)
+            assertEquals("00:44:01", projected.textValue)
+            assertEquals(anchor.unit, projected.unit)
+            assertEquals(anchor.capturedAt, projected.capturedAt)
+            assertEquals(anchor.sourceSignalId, projected.sourceSignalId)
+            assertEquals(SourceKind.ESTIMATED, projected.sourceKind)
+        }
+        assertEquals(anchor.numericValue, UsageProjection.subtractCalls(anchor, 0)!!.numericValue)
+        assertNull(UsageProjection.subtractCalls(anchor, -1))
+        assertNull(UsageProjection.subtractCalls(anchor.copy(numericValue = null), 1))
+    }
 }

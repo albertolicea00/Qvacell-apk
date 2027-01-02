@@ -59,6 +59,7 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
     val smsCaptureEnabled by settings.smsCaptureEnabled.collectAsStateWithLifecycle(initialValue = false)
     val smsHistoryEnabled by settings.smsHistoryEnabled.collectAsStateWithLifecycle(initialValue = false)
     val smsSentEstimateEnabled by settings.smsSentEstimateEnabled.collectAsStateWithLifecycle(initialValue = false)
+    val callsEstimateEnabled by settings.callsEstimateEnabled.collectAsStateWithLifecycle(initialValue = false)
 
     var showCardTapModeSheet by remember { mutableStateOf(false) }
     var showLoadingStyleSheet by remember { mutableStateOf(false) }
@@ -103,6 +104,12 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) enableSmsHistory()
+    }
+
+    val callsPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        scope.launch { settings.setCallsEstimateEnabled(granted) }
     }
 
     val smsSentPermissionLauncher = rememberLauncherForActivityResult(
@@ -198,6 +205,20 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
                             onCheckedChange = { enabled ->
                                 if (enabled) smsSentPermissionLauncher.launch(Manifest.permission.READ_SMS)
                                 else scope.launch { settings.setSmsSentEstimateEnabled(false) }
+                            }
+                        )
+                    }
+                )
+                OptionsDivider()
+                OptionsRow(
+                    headline = stringResource(R.string.usage_calls_experiment),
+                    supporting = stringResource(R.string.usage_calls_description),
+                    trailingContent = {
+                        Switch(
+                            checked = callsEstimateEnabled,
+                            onCheckedChange = { enabled ->
+                                if (enabled) callsPermissionLauncher.launch(Manifest.permission.READ_CALL_LOG)
+                                else scope.launch { settings.setCallsEstimateEnabled(false) }
                             }
                         )
                     }
