@@ -259,27 +259,6 @@ fun DynamicDashboardContent(
                     .padding(top = 16.dp, bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (smsSentEstimateEnabled && !line.needsSelection) {
-                Text(
-                    stringResource(if (smsEstimate == null) R.string.usage_missing else R.string.usage_sms_estimate),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-            if (callsEstimateEnabled && !line.needsSelection) {
-                Text(
-                    stringResource(if (callsEstimate == null) R.string.usage_missing else R.string.usage_calls_estimate),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-            if (dataEstimateEnabled && !line.needsSelection) {
-                Text(
-                    stringResource(if (dataEstimate == null) R.string.usage_missing else R.string.usage_data_estimate),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
             if (line.needsSelection) {
                 Text(stringResource(R.string.dashboard_choose_sim), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -436,6 +415,27 @@ fun DynamicDashboardContent(
                         hasExpiredPackage = bonusExpired || nightExpired
                     )
                 }
+            }
+            if (smsSentEstimateEnabled && !line.needsSelection) {
+                Text(
+                    stringResource(if (smsEstimate == null) R.string.usage_missing else R.string.usage_sms_estimate),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (smsEstimate == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary
+                )
+            }
+            if (callsEstimateEnabled && !line.needsSelection) {
+                Text(
+                    stringResource(if (callsEstimate == null) R.string.usage_missing else R.string.usage_calls_estimate),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (callsEstimate == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary
+                )
+            }
+            if (dataEstimateEnabled && !line.needsSelection) {
+                Text(
+                    stringResource(if (dataEstimate == null) R.string.usage_data_missing else R.string.usage_data_estimate),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (dataEstimate == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary
+                )
             }
         }
         }

@@ -823,6 +823,7 @@
     <string name="usage_data_description">Resta todo el tráfico móvil desde la primera medición con una sola SIM. Incluye tráfico bonificado.</string>
     <string name="usage_data_estimate">Estimación · Datos móviles</string>
     <string name="usage_missing">Sin estimación. Comprueba la consulta, la SIM y los permisos.</string>
+    <string name="usage_data_missing">Datos móviles: sin estimación. Requiere una sola SIM activa para datos y una consulta confirmada.</string>
     <string name="dashboard_permission_denied_title">Permiso necesario</string>
     <string name="dashboard_permission_denied_body">Android bloqueó este permiso. Actívalo en Ajustes → Permisos y vuelve para encender esta opción.</string>
     <string name="dashboard_permission_open_settings">Abrir Ajustes</string>

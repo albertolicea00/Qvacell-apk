@@ -823,6 +823,7 @@
     <string name="usage_data_description">Subtracts all mobile traffic since the first measurement with one SIM. Includes bonus traffic.</string>
     <string name="usage_data_estimate">Estimate · Mobile data</string>
     <string name="usage_missing">No estimate. Check the reading, SIM and permissions.</string>
+    <string name="usage_data_missing">Mobile data: no estimate. Requires a single active data SIM and a confirmed reading.</string>
     <string name="dashboard_permission_denied_title">Permission required</string>
     <string name="dashboard_permission_denied_body">Android blocked this permission. Enable it in Settings → Permissions and come back to turn on this option.</string>
     <string name="dashboard_permission_open_settings">Open Settings</string>
