@@ -170,10 +170,25 @@ fun DynamicDashboardContent(
         }
         result
     }
+    val dataEstimateEnabled by settings.dataEstimateEnabled.collectAsStateWithLifecycle(initialValue = false)
+    val dataAnchor = confirmed[FieldTypes.DATA_DATOS_MB]
+    val dataEstimate = key(dataAnchor, dataEstimateEnabled, line.subscriptionId) {
+        var result by remember { mutableStateOf<DashboardValueSnapshot?>(null) }
+        LaunchedEffect(now) {
+            val sub = line.subscriptionId
+            if (dataEstimateEnabled && dataAnchor != null && sub != null) {
+                result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    com.qvacell.app.service.UsageProjection.readData(context, sub, dataAnchor)
+                }
+            }
+        }
+        result
+    }
     val values = buildMap {
         putAll(confirmed)
         smsEstimate?.let { put(it.fieldType, it) }
         callsEstimate?.let { put(it.fieldType, it) }
+        dataEstimate?.let { put(it.fieldType, it) }
     }
 
     fun requestQuery(codeId: String) {
@@ -254,6 +269,13 @@ fun DynamicDashboardContent(
             if (callsEstimateEnabled && !line.needsSelection) {
                 Text(
                     stringResource(if (callsEstimate == null) R.string.usage_missing else R.string.usage_calls_estimate),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            if (dataEstimateEnabled && !line.needsSelection) {
+                Text(
+                    stringResource(if (dataEstimate == null) R.string.usage_missing else R.string.usage_data_estimate),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary
                 )

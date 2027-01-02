@@ -810,5 +810,8 @@
     <string name="usage_calls_experiment">Outgoing calls · Experimental</string>
     <string name="usage_calls_description">Subtracts call duration to Cuban mobiles since the last query.</string>
     <string name="usage_calls_estimate">Estimate · Outgoing calls</string>
+    <string name="usage_data_experiment">Mobile data · Experimental</string>
+    <string name="usage_data_description">Subtracts all mobile traffic since the first measurement with one SIM. Includes bonus traffic.</string>
+    <string name="usage_data_estimate">Estimate · Mobile data</string>
     <string name="usage_missing">No estimate. Check the reading, SIM and permissions.</string>
 </resources>

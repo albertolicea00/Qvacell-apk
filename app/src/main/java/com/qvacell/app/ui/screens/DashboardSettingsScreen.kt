@@ -60,6 +60,7 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
     val smsHistoryEnabled by settings.smsHistoryEnabled.collectAsStateWithLifecycle(initialValue = false)
     val smsSentEstimateEnabled by settings.smsSentEstimateEnabled.collectAsStateWithLifecycle(initialValue = false)
     val callsEstimateEnabled by settings.callsEstimateEnabled.collectAsStateWithLifecycle(initialValue = false)
+    val dataEstimateEnabled by settings.dataEstimateEnabled.collectAsStateWithLifecycle(initialValue = false)
 
     var showCardTapModeSheet by remember { mutableStateOf(false) }
     var showLoadingStyleSheet by remember { mutableStateOf(false) }
@@ -117,7 +118,6 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
     ) { granted ->
         scope.launch { settings.setSmsSentEstimateEnabled(granted) }
     }
-
     Scaffold(
         topBar = {
             TopAppBar(
@@ -219,6 +219,19 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
                             onCheckedChange = { enabled ->
                                 if (enabled) callsPermissionLauncher.launch(Manifest.permission.READ_CALL_LOG)
                                 else scope.launch { settings.setCallsEstimateEnabled(false) }
+                            }
+                        )
+                    }
+                )
+                OptionsDivider()
+                OptionsRow(
+                    headline = stringResource(R.string.usage_data_experiment),
+                    supporting = stringResource(R.string.usage_data_description),
+                    trailingContent = {
+                        Switch(
+                            checked = dataEstimateEnabled,
+                            onCheckedChange = { enabled ->
+                                scope.launch { settings.setDataEstimateEnabled(enabled) }
                             }
                         )
                     }
@@ -355,6 +368,8 @@ fun DashboardSettingsScreen(onBack: () -> Unit, onNavigateToHelp: () -> Unit = {
                         runCatching {
                             dashboardRepository.clearCollectedData()
                             settings.setSmsHistoryEnabled(false)
+                            context.getSharedPreferences("mobile_usage", android.content.Context.MODE_PRIVATE)
+                                .edit().clear().apply()
                         }
                             .onSuccess {
                                 Toast.makeText(context, R.string.dashboard_setting_clear_data_done, Toast.LENGTH_SHORT).show()

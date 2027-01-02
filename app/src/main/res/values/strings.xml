@@ -810,5 +810,8 @@
     <string name="usage_calls_experiment">Llamadas salientes · Experimental</string>
     <string name="usage_calls_description">Resta la duración de llamadas a móviles cubanos desde la última consulta.</string>
     <string name="usage_calls_estimate">Estimación · Llamadas salientes</string>
+    <string name="usage_data_experiment">Datos móviles · Experimental</string>
+    <string name="usage_data_description">Resta todo el tráfico móvil desde la primera medición con una sola SIM. Incluye tráfico bonificado.</string>
+    <string name="usage_data_estimate">Estimación · Datos móviles</string>
     <string name="usage_missing">Sin estimación. Comprueba la consulta, la SIM y los permisos.</string>
 </resources>
