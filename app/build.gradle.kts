@@ -19,8 +19,8 @@ android {
     // an AGP version the installed Android Studio (2025.1 Meerkat) actually supports syncing.
     compileSdk = 36
 
-    val baseVersionCode = 15
-    val appVersionName = "1.0.15"
+    val baseVersionCode = 16
+    val appVersionName = "1.0.16"
 
     defaultConfig {
         applicationId = "com.qvacell.app"
