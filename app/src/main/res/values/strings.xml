@@ -60,6 +60,7 @@
     <string name="events_add_notification">Añadir notificación</string>
     <string name="events_reminder_line">Llegó la fecha límite de actividad de tu línea. Haz una recarga para mantenerla activa.</string>
     <string name="events_reminder_recharge">Llegó la fecha límite para recargar. Recarga tu saldo para renovar su vigencia.</string>
+    <string name="events_reminder_recharge_limit_available">Tu cupo mensual de recarga nacional ya se reinició y vuelve a estar disponible.</string>
     <string name="events_reminder_voice">Tu plan de voz ha expirado. Compra un nuevo plan para seguir llamando con minutos incluidos.</string>
     <string name="events_reminder_sms">Tu plan de SMS ha expirado. Compra otro paquete si necesitas seguir enviando mensajes.</string>
     <string name="events_reminder_data">Tu plan de datos ha expirado. Activa una nueva oferta para seguir navegando.</string>
@@ -88,6 +89,7 @@
     <string name="events_todus_expiry">Vence el plan toDus</string>
     <string name="events_daily_expiry">Vence el paquete diario</string>
     <string name="events_night_bonus_expiry">Vence el bono nocturno</string>
+    <string name="events_recharge_limit_available">Se reinicia cupo de recarga</string>
 
     <!-- Connection & Network Status -->
     <string name="network_no_signal">Sin señal — el USSD no funcionará</string>
@@ -886,4 +888,64 @@
     <string name="update_banner_available">Versión %1$s disponible · Tu versión puede fallar ante cambios de ETECSA. Toca para actualizar.</string>
     <string name="options_update_warning_title">¡Importante: versión desactualizada!</string>
     <string name="options_update_warning_body">Si sigues usando una versión antigua, los códigos USSD, tarifas o lecturas del dashboard pueden dejar de funcionar o mostrar datos incorrectos tras cambios de ETECSA. Actualiza cuanto antes para evitar errores.</string>
+
+    <!-- Automatic Event Notifications -->
+    <string name="notif_channel_auto_events">Alertas de vencimiento</string>
+    <string name="notif_channel_dashboard_live">Dashboard en vivo</string>
+    <string name="auto_events_section">Notificaciones automáticas de eventos</string>
+    <string name="auto_events_title">Alertar vencimientos del dashboard</string>
+    <string name="auto_events_desc">Te avisa antes de que venzan tus planes, bonos, línea o se reinicie tu cupo mensual de recarga.</string>
+    <string name="auto_events_remind_before">Recordarme</string>
+    <string name="auto_events_remind_time">Hora del aviso</string>
+    <string name="auto_events_same_day">El mismo día</string>
+    <string name="auto_events_one_day_before">1 día antes</string>
+    <string name="auto_events_days_before">%1$d días antes</string>
+    <string name="auto_events_event_today">Hoy</string>
+    <string name="auto_events_event_tomorrow">Mañana</string>
+    <string name="auto_events_event_in_days">En %1$d días</string>
+
+    <!-- Persistent Notification & Floating Bubble -->
+    <string name="options_shortcuts_monitor_title">Notificación fija y burbuja flotante</string>
+    <string name="options_shortcuts_monitor_desc">Muestra tus datos del dashboard y velocidad de red siempre visibles</string>
+    <string name="monitor_screen_title">Monitor en vivo</string>
+    <string name="monitor_preview_title">Vista previa</string>
+    <string name="monitor_preview_empty">Selecciona al menos un dato para mostrar</string>
+    <string name="monitor_persistent_section">Notificación permanente</string>
+    <string name="monitor_persistent_title">Mostrar notificación fija</string>
+    <string name="monitor_persistent_desc">Mantiene los datos elegidos en la barra de notificaciones</string>
+    <string name="monitor_bubble_section">Burbuja flotante</string>
+    <string name="monitor_bubble_title">Mostrar burbuja flotante</string>
+    <string name="monitor_bubble_desc">Superposición movible sobre otras apps con tus datos en vivo</string>
+    <string name="monitor_bubble_permission_needed">Se requiere el permiso para mostrar sobre otras aplicaciones.</string>
+    <string name="monitor_bubble_open_settings">Abrir ajustes</string>
+    <string name="monitor_metrics_title">Datos a mostrar</string>
+    <string name="monitor_metric_balance">Saldo</string>
+    <string name="monitor_metric_data">Datos</string>
+    <string name="monitor_metric_voice">Voz</string>
+    <string name="monitor_metric_sms">SMS</string>
+    <string name="monitor_metric_bonus">Bono</string>
+    <string name="monitor_metric_recharge_limit">Cupo recarga</string>
+    <string name="monitor_metric_network_speed">Red y velocidad</string>
+    <string name="monitor_notif_title">Qvacell en vivo</string>
+    <string name="monitor_notif_empty">Sin datos capturados todavía</string>
+    <string name="monitor_notif_stop">Detener</string>
+
+    <!-- Quick Settings Tiles -->
+    <string name="options_shortcuts_tiles_title">Panel rápido (Quick Settings)</string>
+    <string name="options_shortcuts_tiles_desc">Añade accesos directos USSD a la cortina rápida de Android</string>
+    <string name="qs_tiles_screen_title">Panel rápido</string>
+    <string name="qs_tiles_intro">Configura hasta 4 mosaicos para la cortina de ajustes rápidos de Android. Cada uno marca un código USSD directamente desde cualquier pantalla.</string>
+    <string name="qs_tile_slot_1">Qvacell 1</string>
+    <string name="qs_tile_slot_2">Qvacell 2</string>
+    <string name="qs_tile_slot_3">Qvacell 3</string>
+    <string name="qs_tile_slot_4">Qvacell 4</string>
+    <string name="qs_tile_slot_header">Mosaico %1$d</string>
+    <string name="qs_tile_change_code">Cambiar código</string>
+    <string name="qs_tile_add_button">Añadir al panel rápido</string>
+    <string name="qs_tile_added">Mosaico añadido al panel rápido</string>
+    <string name="qs_tile_already_added">Este mosaico ya está en el panel rápido</string>
+    <string name="qs_tile_add_manual">Desliza la cortina rápida dos veces, toca Editar y arrastra «%1$s».</string>
+    <string name="qs_tile_sim_default">SIM predeterminada</string>
+    <string name="qs_tile_sim_slot">SIM %1$d</string>
+    <string name="qs_tile_picker_title">Elegir código USSD</string>
 </resources>

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
 import com.qvacell.app.data.SettingsDataStore
+import com.qvacell.app.service.AutoEventNotificationScheduler
 import com.qvacell.app.service.DashboardDataRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +30,7 @@ class EtecsaSmsReceiver : BroadcastReceiver() {
                 DashboardDataRepository(context).recordSmsBody(
                     sender, messages.joinToString("") { it.messageBody.orEmpty() }, first.timestampMillis, sub
                 )
+                runCatching { AutoEventNotificationScheduler.sync(context) }
             } finally {
                 pendingResult.finish()
             }

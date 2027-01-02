@@ -31,6 +31,7 @@ object DashboardCapture {
                         repository.recordSmsBody(sender, body, sent.takeIf { time -> time > 0 } ?: date, it.getInt(sub))
                     }
                 }
+                runCatching { AutoEventNotificationScheduler.sync(context) }
                 true
             } catch (_: RuntimeException) {
                 false

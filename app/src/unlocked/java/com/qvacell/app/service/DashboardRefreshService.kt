@@ -181,6 +181,7 @@ object DashboardRefreshService {
                 } else if (MmiErrorClassifier.isMmiErrorResponse(result.response)) {
                     reportFailure(context, "mmi_error", batch, subscriptionId, previousQuerySucceeded)
                 } else if (dashboardRepository.recordUssdParse(code.id, result.response, subscriptionId = subscriptionId)) {
+                    runCatching { AutoEventNotificationScheduler.sync(context) }
                     return true
                 } else {
                     _refreshFailure.value = context.getString(

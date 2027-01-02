@@ -60,6 +60,7 @@
     <string name="events_add_notification">Add notification</string>
     <string name="events_reminder_line">Your line has reached its active-until date. Top up to keep it active.</string>
     <string name="events_reminder_recharge">Your recharge deadline has arrived. Top up to renew your balance validity.</string>
+    <string name="events_reminder_recharge_limit_available">Your monthly national recharge allowance has reset and is available again.</string>
     <string name="events_reminder_voice">Your voice plan has expired. Buy a new plan to keep calling with included minutes.</string>
     <string name="events_reminder_sms">Your SMS plan has expired. Buy another package if you need to keep sending texts.</string>
     <string name="events_reminder_data">Your data plan has expired. Activate a new offer to keep browsing.</string>
@@ -88,6 +89,7 @@
     <string name="events_todus_expiry">toDus plan expires</string>
     <string name="events_daily_expiry">Daily data package expires</string>
     <string name="events_night_bonus_expiry">Night bonus expires</string>
+    <string name="events_recharge_limit_available">Recharge allowance resets</string>
 
     <!-- Connection & Network Status -->
     <string name="network_no_signal">No signal — USSD will not work</string>
@@ -886,4 +888,64 @@
     <string name="update_banner_available">Version %1$s available · Your version may break after ETECSA changes. Tap to update.</string>
     <string name="options_update_warning_title">Important: outdated version!</string>
     <string name="options_update_warning_body">If you keep using an older version, USSD codes, rates, or dashboard readings may stop working or show inaccurate data after ETECSA changes. Update as soon as possible to avoid errors.</string>
+
+    <!-- Automatic Event Notifications -->
+    <string name="notif_channel_auto_events">Expiry alerts</string>
+    <string name="notif_channel_dashboard_live">Live dashboard</string>
+    <string name="auto_events_section">Automatic event notifications</string>
+    <string name="auto_events_title">Alert dashboard expiries</string>
+    <string name="auto_events_desc">Notifies you before your plans, bonuses, or line expire, or when your monthly recharge limit resets.</string>
+    <string name="auto_events_remind_before">Remind me</string>
+    <string name="auto_events_remind_time">Alert time</string>
+    <string name="auto_events_same_day">Same day</string>
+    <string name="auto_events_one_day_before">1 day before</string>
+    <string name="auto_events_days_before">%1$d days before</string>
+    <string name="auto_events_event_today">Today</string>
+    <string name="auto_events_event_tomorrow">Tomorrow</string>
+    <string name="auto_events_event_in_days">In %1$d days</string>
+
+    <!-- Persistent Notification & Floating Bubble -->
+    <string name="options_shortcuts_monitor_title">Persistent notification &amp; floating bubble</string>
+    <string name="options_shortcuts_monitor_desc">Keep selected dashboard metrics and network speed always visible</string>
+    <string name="monitor_screen_title">Live monitor</string>
+    <string name="monitor_preview_title">Preview</string>
+    <string name="monitor_preview_empty">Select at least one metric to display</string>
+    <string name="monitor_persistent_section">Persistent notification</string>
+    <string name="monitor_persistent_title">Show ongoing notification</string>
+    <string name="monitor_persistent_desc">Keeps selected metrics pinned in your notification shade</string>
+    <string name="monitor_bubble_section">Floating bubble</string>
+    <string name="monitor_bubble_title">Show floating bubble</string>
+    <string name="monitor_bubble_desc">Draggable overlay above other apps with your live metrics</string>
+    <string name="monitor_bubble_permission_needed">Permission to draw over other apps is required.</string>
+    <string name="monitor_bubble_open_settings">Open settings</string>
+    <string name="monitor_metrics_title">Metrics to display</string>
+    <string name="monitor_metric_balance">Balance</string>
+    <string name="monitor_metric_data">Data</string>
+    <string name="monitor_metric_voice">Voice</string>
+    <string name="monitor_metric_sms">SMS</string>
+    <string name="monitor_metric_bonus">Bonus</string>
+    <string name="monitor_metric_recharge_limit">Recharge limit</string>
+    <string name="monitor_metric_network_speed">Network &amp; speed</string>
+    <string name="monitor_notif_title">Qvacell live</string>
+    <string name="monitor_notif_empty">No dashboard data captured yet</string>
+    <string name="monitor_notif_stop">Stop</string>
+
+    <!-- Quick Settings Tiles -->
+    <string name="options_shortcuts_tiles_title">Quick Settings tiles</string>
+    <string name="options_shortcuts_tiles_desc">Add USSD shortcuts to Android\'s Quick Settings shade</string>
+    <string name="qs_tiles_screen_title">Quick Settings</string>
+    <string name="qs_tiles_intro">Configure up to 4 tiles for Android\'s Quick Settings shade. Each tile dials a USSD code directly from any screen.</string>
+    <string name="qs_tile_slot_1">Qvacell 1</string>
+    <string name="qs_tile_slot_2">Qvacell 2</string>
+    <string name="qs_tile_slot_3">Qvacell 3</string>
+    <string name="qs_tile_slot_4">Qvacell 4</string>
+    <string name="qs_tile_slot_header">Tile %1$d</string>
+    <string name="qs_tile_change_code">Change code</string>
+    <string name="qs_tile_add_button">Add to Quick Settings</string>
+    <string name="qs_tile_added">Tile added to Quick Settings</string>
+    <string name="qs_tile_already_added">This tile is already in Quick Settings</string>
+    <string name="qs_tile_add_manual">Swipe down Quick Settings twice, tap Edit, and drag “%1$s”.</string>
+    <string name="qs_tile_sim_default">Default SIM</string>
+    <string name="qs_tile_sim_slot">SIM %1$d</string>
+    <string name="qs_tile_picker_title">Pick USSD code</string>
 </resources>

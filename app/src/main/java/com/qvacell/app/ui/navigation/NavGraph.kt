@@ -55,6 +55,8 @@ object Routes {
     const val FRIENDS_PLAN_MANAGE = "settings/friends-plan"
     const val TRANSFER_PIN_MANAGE = "settings/transfer-pin"
     const val HOME_WIDGETS = "settings/widgets"
+    const val QUICK_SETTINGS_TILES = "settings/quick-tiles"
+    const val DASHBOARD_MONITOR = "settings/dashboard-monitor"
     const val VOICE_SHORTCUTS = "settings/voice-shortcuts"
     const val DASHBOARD_SETTINGS = "settings/dashboard"
     const val DASHBOARD_HELP = "settings/dashboard-help"

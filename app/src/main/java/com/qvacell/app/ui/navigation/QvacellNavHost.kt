@@ -103,6 +103,7 @@ import com.qvacell.app.ui.screens.CategoryListScreen
 import com.qvacell.app.ui.screens.ContactsListScreen
 import com.qvacell.app.ui.screens.DashboardHelpScreen
 import com.qvacell.app.ui.screens.DashboardEventsScreen
+import com.qvacell.app.ui.screens.DashboardMonitorSettingsScreen
 import com.qvacell.app.ui.screens.DashboardSettingsScreen
 import com.qvacell.app.ui.screens.DirectorySearchScreen
 import com.qvacell.app.ui.screens.EtecsaGuideScreen
@@ -112,6 +113,7 @@ import com.qvacell.app.ui.screens.HomeQuickActionsScreen
 import com.qvacell.app.ui.screens.OnboardingScreen
 import com.qvacell.app.ui.screens.HomeWidgetsScreen
 import com.qvacell.app.ui.screens.PlaceholderScreen
+import com.qvacell.app.ui.screens.QuickSettingsTilesScreen
 import com.qvacell.app.ui.screens.OptionsDestination
 import com.qvacell.app.ui.screens.OptionsScreen
 import com.qvacell.app.ui.screens.ReminderEditScreen
@@ -137,6 +139,8 @@ private val OPTIONS_NESTED_ROUTES = setOf(
     Routes.FRIENDS_PLAN_MANAGE,
     Routes.TRANSFER_PIN_MANAGE,
     Routes.HOME_WIDGETS,
+    Routes.QUICK_SETTINGS_TILES,
+    Routes.DASHBOARD_MONITOR,
     Routes.VOICE_SHORTCUTS,
     Routes.RADIO_NETWORK_HELP,
     Routes.DASHBOARD_SETTINGS,
@@ -162,6 +166,8 @@ private val OPTIONS_ROUTE_ICONS: Map<String, ImageVector> = mapOf(
     Routes.FRIENDS_PLAN_MANAGE to Icons.Filled.People,
     Routes.TRANSFER_PIN_MANAGE to Icons.Filled.Key,
     Routes.HOME_WIDGETS to Icons.Filled.Widgets,
+    Routes.QUICK_SETTINGS_TILES to Icons.Filled.Widgets,
+    Routes.DASHBOARD_MONITOR to Icons.Filled.Notifications,
     Routes.VOICE_SHORTCUTS to Icons.Filled.Mic,
     Routes.RADIO_NETWORK_HELP to Icons.Filled.Wifi,
     Routes.DASHBOARD_SETTINGS to Icons.Filled.Dashboard,
@@ -548,6 +554,8 @@ fun QvacellNavHost(startTabRoute: String = BottomTab.Home.route) {
                     OptionsDestination.FriendsPlanManage -> Routes.FRIENDS_PLAN_MANAGE
                     OptionsDestination.TransferPinManage -> Routes.TRANSFER_PIN_MANAGE
                     OptionsDestination.HomeWidgets -> Routes.HOME_WIDGETS
+                    OptionsDestination.QuickSettingsTiles -> Routes.QUICK_SETTINGS_TILES
+                    OptionsDestination.DashboardMonitor -> Routes.DASHBOARD_MONITOR
                     OptionsDestination.VoiceShortcuts -> Routes.VOICE_SHORTCUTS
                     OptionsDestination.DashboardSettings -> Routes.DASHBOARD_SETTINGS
                     OptionsDestination.RadioNetworkHelp -> Routes.RADIO_NETWORK_HELP
@@ -672,6 +680,12 @@ fun QvacellNavHost(startTabRoute: String = BottomTab.Home.route) {
             }
             composable(Routes.HOME_WIDGETS) {
                 HomeWidgetsScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.QUICK_SETTINGS_TILES) {
+                QuickSettingsTilesScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.DASHBOARD_MONITOR) {
+                DashboardMonitorSettingsScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.VOICE_SHORTCUTS) {
                 VoiceShortcutsScreen(onBack = { navController.popBackStack() })
